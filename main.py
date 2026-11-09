@@ -31,6 +31,7 @@ from pipeline.captions import CaptionGenerator
 from pipeline.video_assembly import VideoAssembler
 from pipeline.thumbnail import ThumbnailGenerator
 from pipeline.quality_gate import QualityGate
+from pipeline.uploader import YouTubeUploader
 
 
 def slugify(text: str) -> str:
@@ -114,6 +115,7 @@ def run_single_pipeline(
     format_type: str,
     auto_mode: bool,
     iteration: int = 1,
+    upload: bool = False,
 ) -> Path:
     target_aspect = "9:16" if format_type == "shorts" else "16:9"
     res_w = 1080 if format_type == "shorts" else 1920
@@ -289,6 +291,23 @@ def run_single_pipeline(
     print(f"  Duration:         {total_audio_sec:.1f} seconds ({len(subclips)} visual changes)")
     print("=" * 70 + "\n")
 
+    # ── STAGE 9: YouTube Upload (Skill 11) ──────────────────────────────
+    if upload:
+        print("\n[STAGE 9/9] YouTube Data API v3 Upload (Skill 11)")
+        uploader = YouTubeUploader()
+        if uploader.is_configured():
+            video_id = uploader.upload_video(
+                video_path=final_video,
+                title=script.title,
+                description=script.description,
+                tags=script.tags,
+                thumbnail_path=cover_thumb,
+            )
+            if video_id:
+                print(f"  > ✓ Video live on YouTube: https://youtu.be/{video_id}")
+        else:
+            print("  > ⚠ YouTube uploader not configured. Run 'python scripts/authenticate_youtube.py' first.")
+
     return final_video
 
 
@@ -328,6 +347,7 @@ def main() -> int:
             format_type=cfg.channel.format,
             auto_mode=args.auto or (b > 0) or (args.topic is None),
             iteration=b + 1,
+            upload=args.upload,
         )
 
     return 0
