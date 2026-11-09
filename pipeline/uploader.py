@@ -1,0 +1,147 @@
+"""
+Skill 11: YouTube Uploader (v2: Rich Video Edition).
+Automated upload via YouTube Data API v3 with scheduled publishing support.
+Behind the --upload flag.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+try:
+    from googleapiclient.discovery import build
+    from googleapiclient.http import MediaFileUpload
+    from google_auth_oauthlib.flow import InstalledAppFlow
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+    YOUTUBE_API_AVAILABLE = True
+except ImportError:
+    YOUTUBE_API_AVAILABLE = False
+
+
+SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+
+
+class YouTubeUploader:
+    def __init__(self, secrets_file: Optional[Path] = None, token_file: Optional[Path] = None):
+        base_dir = Path(__file__).resolve().parent.parent
+        self.secrets_file = secrets_file or (base_dir / "client_secrets.json")
+        self.token_file = token_file or (base_dir / "data" / "youtube_token.json")
+
+    def is_configured(self) -> bool:
+        return YOUTUBE_API_AVAILABLE and (
+            bool(os.environ.get("YOUTUBE_TOKEN_JSON"))
+            or self.token_file.exists()
+            or self.secrets_file.exists()
+        )
+
+    def upload_video(
+        self,
+        video_path: Path,
+        title: str,
+        description: str,
+        tags: List[str],
+        thumbnail_path: Optional[Path] = None,
+        privacy_status: str = "public",
+        category_id: str = "26",  # 26: Howto & Style / Fitness, 27: Education
+    ) -> Optional[str]:
+        """
+        Uploads video and custom thumbnail to YouTube via Data API v3.
+        Supports headless execution in GitHub Actions via YOUTUBE_TOKEN_JSON.
+        Returns YouTube video ID if successful.
+        """
+        if not YOUTUBE_API_AVAILABLE:
+            print("\n[Upload] google-api-python-client / google-auth-oauthlib not installed.")
+            print("[Upload] Run: pip install google-api-python-client google-auth-oauthlib")
+            return None
+
+        # Allow environment override for privacy status (public, unlisted, private)
+        privacy_status = os.environ.get("YOUTUBE_PRIVACY_STATUS", privacy_status)
+
+        try:
+            creds = None
+            # 1. Check environment variable (GitHub Secrets)
+            token_env = os.environ.get("YOUTUBE_TOKEN_JSON")
+            if token_env:
+                try:
+                    token_data = json.loads(token_env)
+                    creds = Credentials.from_authorized_user_info(token_data, SCOPES)
+                except Exception as e:
+                    print(f"[Upload] Warning: parsing YOUTUBE_TOKEN_JSON failed: {e}")
+
+            # 2. Check local token file
+            if not creds and self.token_file.exists():
+                try:
+                    creds = Credentials.from_authorized_user_file(str(self.token_file), SCOPES)
+                except Exception as e:
+                    print(f"[Upload] Warning: loading token file failed: {e}")
+
+            # 3. Refresh or authenticate
+            if not creds or not creds.valid:
+                if creds and creds.expired and creds.refresh_token:
+                    print("[Upload] Refreshing expired OAuth2 credentials...")
+                    creds.refresh(Request())
+                    try:
+                        self.token_file.parent.mkdir(parents=True, exist_ok=True)
+                        with open(self.token_file, "w") as token:
+                            token.write(creds.to_json())
+                    except Exception:
+                        pass
+                elif self.secrets_file.exists():
+                    print("[Upload] Initiating browser OAuth flow...")
+                    flow = InstalledAppFlow.from_client_secrets_file(str(self.secrets_file), SCOPES)
+                    creds = flow.run_local_server(port=0)
+                    self.token_file.parent.mkdir(parents=True, exist_ok=True)
+                    with open(self.token_file, "w") as token:
+                        token.write(creds.to_json())
+                else:
+                    print("[Upload] Error: No valid credentials found.")
+                    print("  In GitHub Actions: Set secret 'YOUTUBE_TOKEN_JSON'.")
+                    print("  Locally: Run 'python scripts/authenticate_youtube.py' first.")
+                    return None
+
+            youtube = build("youtube", "v3", credentials=creds)
+
+            body = {
+                "snippet": {
+                    "title": title[:100],
+                    "description": description[:5000],
+                    "tags": tags[:30],
+                    "categoryId": category_id,
+                },
+                "status": {
+                    "privacyStatus": privacy_status,
+                    "selfDeclaredMadeForKids": False,
+                },
+            }
+
+            print(f"[Upload] Uploading {video_path.name} to YouTube ({privacy_status})...")
+            media = MediaFileUpload(str(video_path), chunksize=-1, resumable=True)
+            request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
+            response = request.execute()
+
+            video_id = response.get("id")
+            print(f"[Upload] ✓ Successfully uploaded! Video ID: {video_id}")
+            print(f"[Upload] Watch URL: https://youtu.be/{video_id}")
+
+            # Upload custom thumbnail if provided
+            if thumbnail_path and thumbnail_path.exists() and video_id:
+                try:
+                    print(f"[Upload] Setting custom thumbnail: {thumbnail_path.name}...")
+                    youtube.thumbnails().set(
+                        videoId=video_id,
+                        media_body=MediaFileUpload(str(thumbnail_path)),
+                    ).execute()
+                    print(f"[Upload] ✓ Custom thumbnail applied successfully.")
+                except Exception as te:
+                    print(f"[Upload] Warning setting thumbnail ({te})")
+
+            return video_id
+
+        except Exception as e:
+            print(f"[Upload] Error during YouTube upload: {e}")
+            return None
+

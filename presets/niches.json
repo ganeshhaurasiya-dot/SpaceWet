@@ -1,0 +1,70 @@
+{
+  "niches": {
+    "finance": {
+      "name": "Finance & Wealth",
+      "default_style": "cinematic_b_roll",
+      "default_hook": "visual_metaphor",
+      "keywords": ["money", "wall street", "banking crisis", "gold bullion", "cryptocurrency", "inflation", "stock chart"],
+      "sample_topics": [
+        "The day Wall Street accidentally deleted 1 trillion dollars",
+        "Why the US dollar is backed by something terrifying",
+        "How a 23-year-old crashed the British Pound in 4 hours",
+        "The secret gold vaults hidden under Manhattan",
+        "The 1929 stock market crash hook that everyone missed"
+      ]
+    },
+    "tech": {
+      "name": "Tech & AI",
+      "default_style": "motion_graphics_hybrid",
+      "default_hook": "data_reveal",
+      "keywords": ["artificial intelligence", "quantum computer", "microchip", "neural network", "cyber security", "robotics"],
+      "sample_topics": [
+        "How AI will automate 4 million white-collar jobs in 12 months",
+        "The terrifying quantum computer inside IBM's underground bunker",
+        "Why your smartphone is secretly listening for one specific frequency",
+        "The chip that controls 90% of the world's economy",
+        "What happens when an AI model becomes self-aware for 3 seconds"
+      ]
+    },
+    "space": {
+      "name": "Space & Cosmos",
+      "default_style": "cinematic_b_roll",
+      "default_hook": "impossible_scene",
+      "keywords": ["black hole", "galaxy", "james webb telescope", "neutron star", "mars rover", "supernova"],
+      "sample_topics": [
+        "What actually happens inside a black hole's event horizon",
+        "The horrifying sound recorded on the surface of Venus",
+        "Why NASA abruptly stopped exploring the deep ocean",
+        "The rogue planet heading straight towards our solar system",
+        "The mysterious signal from Proxima Centauri that repeated 3 times"
+      ]
+    },
+    "mindset": {
+      "name": "Mindset & Productivity",
+      "default_style": "ambient_aesthetic",
+      "default_hook": "satisfying_loop",
+      "keywords": ["morning routine", "dopamine detox", "journaling", "meditation", "coffee steam", "stoicism"],
+      "sample_topics": [
+        "Why waking up at 5 AM rewires your prefrontal cortex",
+        "The 20-minute rule that cured Steve Jobs of mental fatigue",
+        "How a 7-day dopamine fast resets your motivation circuits",
+        "The brutal ancient Stoic test of mental toughness",
+        "Why doing nothing for 15 minutes a day increases focus by 40%"
+      ]
+    },
+    "crime": {
+      "name": "True Crime & Mysteries",
+      "default_style": "documentary_reconstruction",
+      "default_hook": "data_reveal",
+      "keywords": ["investigation", "surveillance camera", "evidence file", "abandoned house", "police radio", "forensics"],
+      "sample_topics": [
+        "The bank vault heist where not a single alarm triggered",
+        "The chilling voicemail left 10 minutes before a plane vanished",
+        "The classified document forgotten in a hotel lobby for 40 years",
+        "The unsolved lighthouse mystery of the Flannan Isles",
+        "The phantom hacker who stole millions and donated it all to animal shelters"
+      ]
+    }
+  }
+}
+

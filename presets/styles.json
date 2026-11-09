@@ -1,0 +1,107 @@
+{
+  "styles": {
+    "cinematic_b_roll": {
+      "name": "Cinematic B-Roll",
+      "best_for": ["documentary", "history", "finance", "crime", "geopolitics"],
+      "color_grade": "teal-orange or desaturated with selective color pops",
+      "depth_of_field": "shallow — always keep one plane soft",
+      "composition": "rule of thirds strictly, negative space for text overlay",
+      "motion": "slow push-ins and parallax reveals preferred; avoid handheld shake",
+      "texture": "film grain overlay at 15–20% opacity adds perceived production value",
+      "key_rule": "never show the same environment from the same angle twice in one video",
+      "lighting_default": "3200K tungsten with soft fill"
+    },
+    "motion_graphics_hybrid": {
+      "name": "Motion Graphics Hybrid",
+      "best_for": ["tech explainers", "startup breakdowns", "tutorials"],
+      "color_grade": "dark background (near-black), neon accent (electric blue, hot pink, or lime)",
+      "depth_of_field": "deep focus on central 3D element, soft particle background",
+      "composition": "centered kinetic elements, orbit space",
+      "motion": "camera orbits around 3D elements; environment rotates slowly in background",
+      "texture": "clean glowing particle meshes and light trails",
+      "key_rule": "every data point gets a visual representation, never just spoken",
+      "lighting_default": "internal glowing neon emitters (cyan and magenta)"
+    },
+    "ambient_aesthetic": {
+      "name": "Ambient Aesthetic",
+      "best_for": ["mindset", "productivity", "study-with-me", "lo-fi", "wellness"],
+      "color_grade": "warm golden hour, cool twilight, or monochrome with single color pop",
+      "depth_of_field": "extreme macro shallow focus",
+      "composition": "minimalist, screenshot-worthy wallpaper composition",
+      "motion": "ultra-slow — drift, float, breathe; never rush",
+      "texture": "steam, rain droplets on glass, soft dust motes in sunbeam",
+      "key_rule": "every frame should be screenshot-worthy as a wallpaper",
+      "lighting_default": "2700K desk lamp / 7500K pre-dawn sky contrast"
+    },
+    "documentary_reconstruction": {
+      "name": "Documentary Reconstruction",
+      "best_for": ["true crime", "history", "investigative journalism", "case studies"],
+      "color_grade": "desaturated, slightly green-shifted for found footage feel or high-contrast B&W",
+      "depth_of_field": "motivated focus on evidence or empty chair",
+      "composition": "security-camera framing, off-center surveillance angles",
+      "motion": "handheld simulation with subtle drift (not shake)",
+      "texture": "subtle CRT scan lines or 35mm grain",
+      "key_rule": "never show a face; imply the human through objects and traces",
+      "lighting_default": "practical lamps and screens, 3200K tungsten with green cast"
+    }
+  },
+  "hooks": {
+    "visual_metaphor": {
+      "name": "The Visual Metaphor",
+      "description": "Open on a powerful image that symbolizes the entire video's thesis",
+      "execution": "Extreme close-up of a symbolic object, then pull back to reveal broad context",
+      "best_for": "finance, business, history channels"
+    },
+    "data_reveal": {
+      "name": "The Data Reveal",
+      "description": "Numbers or statistics materialize on screen in a visually dramatic way",
+      "execution": "Counter spinning rapidly then freezing on a shocking number overlaid on relevant environment",
+      "best_for": "news, education, statistics-driven content"
+    },
+    "satisfying_loop": {
+      "name": "The Satisfying Loop",
+      "description": "A seamless, hypnotic motion that locks the eye before the brain can decide to swipe",
+      "execution": "Fluid pouring, sand falling, clouds rolling — perfectly timed to feel infinite",
+      "best_for": "meditation, ASMR, aesthetic channels"
+    },
+    "impossible_scene": {
+      "name": "The Impossible Scene",
+      "description": "A physically impossible or hyperreal visual that creates instant curiosity",
+      "execution": "A city at the bottom of the ocean, a forest growing in fast-forward inside an atrium",
+      "best_for": "sci-fi, speculative, what if channels"
+    }
+  },
+  "camera_moves": {
+    "slow_push_in": "slow push-in (8–10s, building tension)",
+    "pull_back_reveal": "pull-back reveal (starts tight on detail, expands to show scale)",
+    "crash_zoom": "crash zoom (rapid punch-in to punctuate a data point)",
+    "slow_orbit": "slow orbit (360 degrees, 10–15s around central subject)",
+    "partial_orbit": "partial orbit (45–90 degrees showing three-dimensional depth)",
+    "tilt_orbit": "tilt orbit (orbits while tilting to reveal vertical scale)",
+    "horizontal_drift": "horizontal drift (imperceptible lateral movement across landscape)",
+    "vertical_drift_up": "vertical drift up (rising slowly through fog or cityscape)",
+    "vertical_drift_down": "vertical drift down (descending deeper into the scene)",
+    "the_breathe": "the breathe (living still with 0.5% drift and subtle zoom)",
+    "the_linger": "the linger (camera arrives at subject and holds for 2s)",
+    "the_slide_and_reveal": "the slide-and-reveal (horizontal sweep revealing new scene element)"
+  },
+  "lighting_playbook": {
+    "moody_atmosphere": {
+      "kelvin": "2700K–3200K",
+      "setup": "1 key light source maximum, deep shadows, practical lamps/screens"
+    },
+    "clean_product": {
+      "kelvin": "5500K–6500K",
+      "setup": "Soft diffused light from camera-left, subtle fill, high-key preserves shadow dimension"
+    },
+    "nature_documentary": {
+      "kelvin": "Golden hour 3000K / Blue hour 7000K",
+      "setup": "Available natural light only, rich shadows, lens flares welcome"
+    },
+    "urban_night": {
+      "kelvin": "Mixed 2500K sodium / 8000K neon",
+      "setup": "Neon reflections on wet surfaces, cyan/magenta and orange/blue contrast"
+    }
+  }
+}
+

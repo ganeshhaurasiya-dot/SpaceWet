@@ -1,0 +1,15 @@
+venv/
+__pycache__/
+*.pyc
+data/cache/
+output/
+.env
+.DS_Store
+client_secrets.json
+data/youtube_token.json
+temp/
+temp_assembly/
+*.mp4
+*.wav
+*.aiff
+
