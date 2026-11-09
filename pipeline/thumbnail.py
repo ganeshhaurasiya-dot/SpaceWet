@@ -101,7 +101,17 @@ class ThumbnailGenerator:
         # Load bold font
         font_size = 96 if len(clean_words) <= 3 else 82
         font = None
-        for f in ["Impact", "Arial Bold", "Helvetica Bold", "DejaVuSans-Bold"]:
+        candidate_fonts = [
+            "/System/Library/Fonts/Supplemental/DevanagariMT.ttc",
+            "/System/Library/Fonts/Kohinoor.ttc",
+            "Devanagari MT",
+            "Kohinoor Devanagari",
+            "Impact",
+            "Arial Bold",
+            "Helvetica Bold",
+            "DejaVuSans-Bold",
+        ]
+        for f in candidate_fonts:
             try:
                 font = ImageFont.truetype(f, font_size)
                 break

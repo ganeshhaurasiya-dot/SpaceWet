@@ -107,6 +107,9 @@ class VoiceoverEngine:
         import edge_tts
 
         voice = self.config.sound.tts_voice
+        if self.config.channel.language == "hi" or any("\u0900" <= c <= "\u097f" for c in text):
+            if not voice or "en-US" in voice:
+                voice = "hi-IN-MadhurNeural"
         pitch = self.config.sound.tts_pitch
 
         communicate = edge_tts.Communicate(text=text, voice=voice, rate=speed_rate, pitch=pitch)

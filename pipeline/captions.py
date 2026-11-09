@@ -45,8 +45,12 @@ class CaptionGenerator:
         else:
             vert_margin = 80
 
-        font_name = self.config.captions.font_family
-        font_size = self.config.captions.font_size
+        if self.config.channel.language == "hi":
+            font_name = "Devanagari MT"
+            font_size = int(self.config.captions.font_size * 0.95)
+        else:
+            font_name = self.config.captions.font_family
+            font_size = self.config.captions.font_size
         primary_color = self.config.captions.font_color        # &H00FFFFFF (White)
         highlight_color = self.config.captions.highlight_color  # &H0000FFFF (Neon Yellow/Cyan)
         emphasis_color = self.config.captions.emphasis_color    # &H0000A5FF (Neon Orange)

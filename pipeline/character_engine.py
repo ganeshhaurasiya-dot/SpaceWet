@@ -377,7 +377,17 @@ class CharacterPresenter:
         return canvas
 
     def _get_font(self, size: int) -> ImageFont.FreeTypeFont:
-        for f in ["Impact", "Arial Bold", "Helvetica Bold", "DejaVuSans-Bold"]:
+        fonts = [
+            "/System/Library/Fonts/Supplemental/DevanagariMT.ttc",
+            "/System/Library/Fonts/Kohinoor.ttc",
+            "Devanagari MT",
+            "Kohinoor Devanagari",
+            "Impact",
+            "Arial Bold",
+            "Helvetica Bold",
+            "DejaVuSans-Bold",
+        ]
+        for f in fonts:
             try:
                 return ImageFont.truetype(f, size)
             except Exception:

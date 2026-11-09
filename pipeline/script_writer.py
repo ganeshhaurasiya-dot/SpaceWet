@@ -262,6 +262,121 @@ Return ONLY a valid JSON object matching this exact schema:
     def _get_curated_script(self, topic: str, niche: str) -> Optional[ScriptV2]:
         """Provides exact factual scripts for high-frequency topics across all niches."""
         lower_t = topic.lower()
+        lang = getattr(self.config.channel, "language", "en")
+
+        # ── 0. Hindi Language Curated Scripts (Devanagari) ──────────────
+        if lang == "hi" or any("\u0900" <= c <= "\u097f" for c in topic):
+            if any(w in lower_t for w in ["sugar", "चीनी", "मीठा"]):
+                return ScriptV2(
+                    title="14 दिन तक चीनी बंद करने से क्या होता है",
+                    hook="अगर आप सिर्फ़ चौदह दिनों के लिए चीनी खाना पूरी तरह बंद कर दें, तो आपके शरीर में क्या बदलाव होंगे?",
+                    scenes=[
+                        SceneItem(
+                            id=1,
+                            narration="अगर आप सिर्फ़ चौदह दिनों के लिए चीनी खाना पूरी तरह बंद कर दें, तो आपके शरीर में क्या बदलाव होंगे?",
+                            visual_keywords=["fitness coach athletic presenter", "sugar cubes falling dark", "brain scan neural glow"],
+                            visual_type="character_presenter",
+                            mood="tense",
+                            emphasis_words=["चौदह दिन", "चीनी बंद"],
+                            est_duration_sec=7.0,
+                        ),
+                        SceneItem(
+                            id=2,
+                            narration="पहले बहत्तर घंटों में आपका लिवर जमा हुआ ग्लाइकोजन निकालेगा और आपका तीन से चार किलो सिर्फ़ वॉटर वेट तुरंत घट जाएगा।",
+                            visual_keywords=["liver glycogen flush 3d", "bathroom scale pounds dropping", "water weight loss diagram"],
+                            visual_type="stat_card",
+                            mood="mysterious",
+                            emphasis_words=["ग्लाइकोजन", "वॉटर वेट"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=3,
+                            narration="सातवें दिन तक दिमाग के डोपामिन रिसेप्टर्स रीसेट हो जाएंगे। बार-बार भूख लगना और मीठे की तलब पूरी तरह ख़त्म हो जाएगी।",
+                            visual_keywords=["dopamine receptor brain glowing", "clear focused eyes desk", "healthy vibrant face morning"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["डोपामिन", "तलब ख़त्म"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=4,
+                            narration="चौदहवें दिन आपका इन्सुलिन लेवल बिल्कुल नॉर्मल हो जाएगा, चेहरे की स्किन ग्लो करेगी और शरीर डीप फ़ैट बर्निंग मोड में आ जाएगा।",
+                            visual_keywords=["mitochondria cellular energy glowing", "clear glowing facial skin", "fat cell shrinking microscopic"],
+                            visual_type="image",
+                            mood="exciting",
+                            emphasis_words=["इन्सुलिन", "स्किन ग्लो", "फ़ैट बर्न"],
+                            est_duration_sec=8.5,
+                        ),
+                        SceneItem(
+                            id=5,
+                            narration="क्या आप चौदह दिन बिना चीनी के रह सकते हैं? कमेंट में बताओ और रोज़ाना फिटनेस सीक्रेट्स के लिए कोच मार्कस को फ़ॉलो करो।",
+                            visual_keywords=["fitness coach energetic thumbs up", "athletic motivation gym", "healthy lifestyle fruits kitchen"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["कमेंट", "कोच मार्कस", "फ़ॉलो"],
+                            est_duration_sec=7.5,
+                        ),
+                    ],
+                    description="14 दिन तक चीनी बंद करने से आपके शरीर में क्या बदलाव होते हैं? जानिए चीनी छोड़ने का विज्ञान।\n\n#Shorts #hindi #fitness #health #diet #sugar",
+                    tags=["hindi", "fitness", "health", "sugar", "shorts", "diet", "nutrition", "vajan ghataye"],
+                    thumbnail_text="14 दिन चीनी बंद",
+                )
+
+            # Default Hindi Fitness / Health
+            return ScriptV2(
+                title="सुबह उठते ही कॉफ़ी क्यों नहीं पीनी चाहिए",
+                hook="सुबह उठते ही खाली पेट कॉफ़ी पीना बंद करो! आप अनजाने में अपने मेटाबॉलिज़्म को बर्बाद कर रहे हो।",
+                scenes=[
+                    SceneItem(
+                        id=1,
+                        narration="सुबह उठते ही खाली पेट कॉफ़ी पीना बंद करो! आप अनजाने में अपने मेटाबॉलिज़्म को बर्बाद कर रहे हो और पेट की चर्बी बढ़ा रहे हो।",
+                        visual_keywords=["fitness coach athletic presenter", "tired eyes alarm clock", "espresso pouring dark"],
+                        visual_type="character_presenter",
+                        mood="tense",
+                        emphasis_words=["सुबह", "कॉफ़ी बंद", "मेटाबॉलिज़्म"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=2,
+                        narration="जब आप सुबह जागते हैं, तो शरीर की सुस्ती भगाने के लिए प्राकृतिक कोर्टिसोल हॉर्मोन रिलीज़ होता है। तुरंत कैफीन लेने से यह नैचुरल हॉर्मोन ब्लॉक हो जाता है।",
+                        visual_keywords=["cortisol hormone medical graph", "alarm clock morning sunlight", "coffee cup steam morning"],
+                        visual_type="stat_card",
+                        mood="mysterious",
+                        emphasis_words=["कोर्टिसोल", "हॉर्मोन ब्लॉक"],
+                        est_duration_sec=8.5,
+                    ),
+                    SceneItem(
+                        id=3,
+                        narration="इससे आपके एड्रेनल ग्लैंड्स स्ट्रेस मोड में चले जाते हैं। ब्लड शुगर बढ़ता है और दोपहर दो बजे तक भयंकर थकान होने लगती है।",
+                        visual_keywords=["caffeine molecule bloodstream", "stress fat belly accumulation", "tired desk worker"],
+                        visual_type="character_presenter",
+                        mood="tense",
+                        emphasis_words=["एड्रेनल ग्लैंड्स", "भयंकर थकान"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=4,
+                        narration="इसका सही तरीका क्या है? जागने के कम से कम नब्बे मिनट बाद कॉफ़ी पियो। उससे पहले एक गिलास गुनगुने पानी में थोड़ा सा सेंधा नमक मिलाकर पियो।",
+                        visual_keywords=["glass pure mineral water lemon", "celtic sea salt crystals counter", "healthy morning hydration routine"],
+                        visual_type="image",
+                        mood="exciting",
+                        emphasis_words=["नब्बे मिनट", "सेंधा नमक"],
+                        est_duration_sec=8.5,
+                    ),
+                    SceneItem(
+                        id=5,
+                        narration="यह छोटी सी आदत आपके शरीर की फ़ैट बर्निंग तेज़ करेगी और एनर्जी बढ़ाएगी। तीन दिन आज़माकर देखो और रोज़ाना हेल्थ सीक्रेट्स के लिए फ़ॉलो करो।",
+                        visual_keywords=["fitness coach smiling energetic", "motivation gym high five", "athletic trainer camera"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["फ़ैट बर्निंग", "एनर्जी", "फ़ॉलो"],
+                        est_duration_sec=8.0,
+                    ),
+                ],
+                description="सुबह उठते ही खाली पेट कॉफ़ी पीना क्यों नुकसानदेह है? जानिए 90 मिनट का सही नियम।\n\n#Shorts #hindi #health #fitness #coffee #diet",
+                tags=["hindi", "health", "fitness", "coffee", "shorts", "cortisol", "energy", "pet ki charbi"],
+                thumbnail_text="खाली पेट कॉफ़ी बंद",
+            )
 
         # ── 1. Jupiter Sounds ──────────────────────────────────────────
         if "jupiter" in lower_t or "sound" in lower_t and "space" in niche:
@@ -662,7 +777,121 @@ Return ONLY a valid JSON object matching this exact schema:
                 thumbnail_text="4 MILLION JOBS GONE",
             )
 
-        # ── 6. Health & Fitness / Morning Routine (40 sec) ──────────────
+        # ── 6a. Burning Muscle vs. Fat ──────────────────────────────────
+        if "muscle" in lower_t or "burning muscle" in lower_t:
+            return ScriptV2(
+                title="3 Warning Signs Your Body Is Burning Muscle Instead Of Fat",
+                hook="Are you actually burning stubborn body fat during your workouts, or is your body silently eating away at your hard-earned muscle?",
+                scenes=[
+                    SceneItem(
+                        id=1,
+                        narration="Are you actually burning stubborn body fat during your workouts, or is your body silently eating away at your hard-earned muscle?",
+                        visual_keywords=["fitness coach athletic presenter", "bodybuilder mirror physique", "intense gym workout sweat"],
+                        visual_type="character_presenter",
+                        mood="tense",
+                        emphasis_words=["burning", "eating", "muscle"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=2,
+                        narration="Sign number one. If your sweat smells slightly like ammonia after intense training, your liver is breaking down muscle amino acids into emergency glucose.",
+                        visual_keywords=["sweat dripping forehead gym", "ammonia chemical molecule 3d", "liver metabolic diagram"],
+                        visual_type="stat_card",
+                        mood="mysterious",
+                        emphasis_words=["ammonia", "breaking down", "amino acids"],
+                        est_duration_sec=8.5,
+                    ),
+                    SceneItem(
+                        id=3,
+                        narration="Sign number two. Your gym strength suddenly drops on heavy compound lifts like squats and presses, even while your body scale weight stays identical.",
+                        visual_keywords=["heavy barbell squat rack gym", "barbell bench press strain", "gym chalk dust hands"],
+                        visual_type="image",
+                        mood="tense",
+                        emphasis_words=["strength drops", "squats", "scale weight"],
+                        est_duration_sec=8.0,
+                    ),
+                    SceneItem(
+                        id=4,
+                        narration="Sign number three. You lose that full muscle pump and look flatter in the mirror. This means your intramuscular glycogen stores are completely drained.",
+                        visual_keywords=["flat muscle physique mirror", "glycogen depleted muscle fibers", "exhausted athlete bench"],
+                        visual_type="character_presenter",
+                        mood="mysterious",
+                        emphasis_words=["muscle pump", "flatter", "glycogen"],
+                        est_duration_sec=8.0,
+                    ),
+                    SceneItem(
+                        id=5,
+                        narration="The fix? Never lift in a severe calorie deficit without twenty grams of essential amino acids. Follow Coach Marcus for daily physique protocols.",
+                        visual_keywords=["protein shaker bottle gym counter", "athletic trainer smiling camera", "fitness high five motivation"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["calorie deficit", "essential amino acids", "Coach Marcus"],
+                        est_duration_sec=8.0,
+                    ),
+                ],
+                description="Are you actually burning stubborn body fat during your workouts, or is your body silently eating away at your hard-earned muscle? Here are the 3 warning signs.\n\n#Shorts #fitness #muscle #fatloss #workout",
+                tags=["fitness", "muscle", "fat loss", "bodybuilding", "shorts", "gym", "hypertrophy", "diet"],
+                thumbnail_text="BURNING MUSCLE SIGNS",
+            )
+
+        # ── 6b. Cutting Sugar For 14 Days ──────────────────────────────
+        if "sugar" in lower_t:
+            return ScriptV2(
+                title="What Happens When You Cut Sugar For Exactly 14 Days",
+                hook="What actually happens to your brain and internal organs when you completely stop eating sugar for fourteen days?",
+                scenes=[
+                    SceneItem(
+                        id=1,
+                        narration="What actually happens to your brain and internal organs when you completely stop eating sugar for fourteen days?",
+                        visual_keywords=["fitness coach athletic presenter", "sugar cubes falling dark", "brain scan neural glow"],
+                        visual_type="character_presenter",
+                        mood="tense",
+                        emphasis_words=["brain", "sugar", "fourteen days"],
+                        est_duration_sec=7.0,
+                    ),
+                    SceneItem(
+                        id=2,
+                        narration="In the first seventy-two hours, your liver flushes stored glycogen. You drop four to seven pounds of inflammatory water weight almost immediately.",
+                        visual_keywords=["liver glycogen flush 3d", "bathroom scale pounds dropping", "water weight loss diagram"],
+                        visual_type="stat_card",
+                        mood="mysterious",
+                        emphasis_words=["glycogen", "water weight", "immediately"],
+                        est_duration_sec=8.0,
+                    ),
+                    SceneItem(
+                        id=3,
+                        narration="By day seven, dopamine receptors in your prefrontal cortex recalibrate. The constant food cravings vanish, and afternoon brain fog completely disappears.",
+                        visual_keywords=["dopamine receptor brain glowing", "clear focused eyes desk", "healthy vibrant face morning"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["dopamine", "cravings vanish", "brain fog"],
+                        est_duration_sec=8.5,
+                    ),
+                    SceneItem(
+                        id=4,
+                        narration="By day fourteen, your fasting insulin levels plummet, your skin clears up, and your mitochondria enter twenty-four-seven deep fat oxidation mode.",
+                        visual_keywords=["mitochondria cellular energy glowing", "clear glowing facial skin", "fat cell shrinking microscopic"],
+                        visual_type="image",
+                        mood="exciting",
+                        emphasis_words=["fasting insulin", "fat oxidation", "mitochondria"],
+                        est_duration_sec=8.5,
+                    ),
+                    SceneItem(
+                        id=5,
+                        narration="Could you survive two full weeks without added sugar? Drop your biggest craving in the comments and follow Coach Marcus for daily health hacks.",
+                        visual_keywords=["fitness coach energetic thumbs up", "athletic motivation gym", "healthy lifestyle fruits kitchen"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["survive", "comments", "Coach Marcus"],
+                        est_duration_sec=7.5,
+                    ),
+                ],
+                description="What actually happens to your brain and internal organs when you completely stop eating sugar for fourteen days? The science of sugar withdrawal.\n\n#Shorts #health #sugar #diet #nutrition",
+                tags=["sugar", "health", "diet", "nutrition", "shorts", "fat loss", "wellness", "insulin"],
+                thumbnail_text="NO SUGAR 14 DAYS",
+            )
+
+        # ── 6c. Health & Fitness / Morning Coffee Routine ────────────────
         if any(w in lower_t for w in ["health", "fitness", "coffee", "gym", "workout", "cortisol", "morning", "habit"]) or niche.lower() in ["health", "fitness"]:
             return ScriptV2(
                 title="Why Drinking Coffee When You Wake Up Is Ruining Your Energy",
