@@ -28,7 +28,10 @@ SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 class YouTubeUploader:
     def __init__(self, secrets_file: Optional[Path] = None, token_file: Optional[Path] = None):
         base_dir = Path(__file__).resolve().parent.parent
-        self.secrets_file = secrets_file or (base_dir / "client_secrets.json")
+        candidate_secret = secrets_file or (base_dir / "client_secrets.json")
+        if not candidate_secret.exists() and (base_dir / "client_secret.json").exists():
+            candidate_secret = base_dir / "client_secret.json"
+        self.secrets_file = candidate_secret
         self.token_file = token_file or (base_dir / "data" / "youtube_token.json")
 
     def is_configured(self) -> bool:

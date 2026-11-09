@@ -29,6 +29,8 @@ SCOPES = [
 def main():
     root = Path(__file__).resolve().parent.parent
     secrets_file = root / "client_secrets.json"
+    if not secrets_file.exists() and (root / "client_secret.json").exists():
+        secrets_file = root / "client_secret.json"
     token_file = root / "data" / "youtube_token.json"
 
     if not secrets_file.exists():
@@ -68,3 +70,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

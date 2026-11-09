@@ -24,9 +24,48 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 
+AVATAR_PROFILES = {
+    "marcus": {
+        "file": "coach_marcus.jpg",
+        "name": "COACH MARCUS",
+        "role": "Functional Health Coach",
+        "mouth_ratio": 0.422,
+        "eye_ratio": 0.355,
+        "accent_color": (255, 120, 30),
+    },
+    "maya": {
+        "file": "coach_maya.jpg",
+        "name": "COACH MAYA",
+        "role": "Elite Fitness & Mobility",
+        "mouth_ratio": 0.358,
+        "eye_ratio": 0.295,
+        "accent_color": (255, 60, 120),
+    },
+    "julian": {
+        "file": "dr_julian.jpg",
+        "name": "DR. JULIAN",
+        "role": "Astrophysics & Frontier Science",
+        "mouth_ratio": 0.364,
+        "eye_ratio": 0.300,
+        "accent_color": (0, 210, 255),
+    },
+    "david": {
+        "file": "analyst_david.jpg",
+        "name": "DAVID VANCE",
+        "role": "Senior Market Strategist",
+        "mouth_ratio": 0.422,
+        "eye_ratio": 0.355,
+        "accent_color": (255, 215, 0),
+    },
+}
+
+
 class CharacterPresenter:
-    def __init__(self, character_image_path: Path):
+    def __init__(self, character_image_path: Path, avatar_key: str = "marcus"):
         self.char_img_path = Path(character_image_path)
+        self.avatar_key = avatar_key.lower()
+        self.profile = AVATAR_PROFILES.get(self.avatar_key, AVATAR_PROFILES["marcus"])
+
         if not self.char_img_path.exists():
             raise FileNotFoundError(f"Character image not found: {character_image_path}")
         self.base_portrait = Image.open(self.char_img_path).convert("RGB")
@@ -86,13 +125,19 @@ class CharacterPresenter:
         height: int = 1920,
         fps: int = 30,
         layout: str = "full",
-        badge_name: str = "COACH MARCUS",
-        badge_role: str = "Functional Health Coach",
+        badge_name: Optional[str] = None,
+        badge_role: Optional[str] = None,
         background_broll: Optional[Path] = None,
     ) -> Path:
         """
         Renders an audio-reactive MP4 video of the character presenting.
         """
+        badge_name = badge_name or self.profile["name"]
+        badge_role = badge_role or self.profile["role"]
+        accent_color = self.profile.get("accent_color", (255, 120, 30))
+        mouth_ratio = self.profile.get("mouth_ratio", 0.422)
+        eye_ratio = self.profile.get("eye_ratio", 0.355)
+
         dest_video_path.parent.mkdir(parents=True, exist_ok=True)
         envelope = self._extract_audio_envelope(audio_path, fps=fps)
         total_frames = max(1, int(duration_sec * fps))
@@ -109,11 +154,11 @@ class CharacterPresenter:
         portrait_resized = self._prepare_portrait(width, height)
         bw, bh = portrait_resized.size
 
-        # Calibration landmarks relative to 1080x1920 portrait
+        # Calibration landmarks relative to target aspect ratio
         mouth_x_center = int(width * 0.505)
-        mouth_y = int(height * 0.422)
+        mouth_y = int(height * mouth_ratio)
         mouth_half_w = int(width * 0.08)
-        chin_y = int(height * 0.490)
+        chin_y = int(height * (mouth_ratio + 0.068))
 
         # Optional background broll image if in PIP or split layout
         bg_img = None
@@ -142,7 +187,6 @@ class CharacterPresenter:
             # Micro movements: breathing (sine wave) + speech tilt
             t_sec = f / fps
             breath_offset = int(math.sin(t_sec * 2.2) * 3.0)
-            speech_tilt = math.sin(t_sec * 4.5) * (env_val * 0.6)  # subtle nod
 
             # Eye blink every ~100 frames for 3 frames
             is_blinking = (f % 110) in [0, 1, 2]
@@ -152,7 +196,6 @@ class CharacterPresenter:
 
             # 1. Mouth opening / talking animation
             if delta_y > 2:
-                # Lower jaw / chin crop
                 jaw_crop = portrait_resized.crop(
                     (
                         mouth_x_center - mouth_half_w - 25,
@@ -162,13 +205,10 @@ class CharacterPresenter:
                     )
                 )
 
-                # Inner mouth cavity
                 cavity = Image.new("RGBA", (mouth_half_w * 2, delta_y + 6), (22, 6, 8, 255))
                 cdraw = ImageDraw.Draw(cavity)
-                # Upper teeth hint
                 if delta_y > 5:
                     cdraw.rectangle([mouth_half_w - 30, 0, mouth_half_w + 30, 4], fill=(235, 235, 240, 230))
-                # Tongue hint
                 if delta_y > 9:
                     cdraw.ellipse(
                         [mouth_half_w - 22, delta_y - 4, mouth_half_w + 22, delta_y + 8],
@@ -177,7 +217,6 @@ class CharacterPresenter:
 
                 frame.paste(cavity, (mouth_x_center - mouth_half_w, mouth_y + 2), cavity)
 
-                # Soft feathered mask for seamless jaw blending
                 mask = Image.new("L", jaw_crop.size, 255)
                 mdraw = ImageDraw.Draw(mask)
                 for my in range(8):
@@ -192,7 +231,7 @@ class CharacterPresenter:
 
             # 2. Eye blink overlay
             if is_blinking:
-                self._draw_eye_blink(frame, width, height)
+                self._draw_eye_blink(frame, width, height, eye_ratio)
 
             # 3. Apply subtle breathing translation
             if breath_offset != 0:
@@ -202,11 +241,10 @@ class CharacterPresenter:
 
             # 4. Composite based on layout
             if layout == "pip" and bg_img:
-                composite = self._composite_pip(frame, bg_img, width, height)
+                composite = self._composite_pip(frame, bg_img, width, height, accent_color)
             elif layout == "split" and bg_img:
-                composite = self._composite_split(frame, bg_img, width, height)
+                composite = self._composite_split(frame, bg_img, width, height, accent_color)
             else:
-                # Full layout: character full screen + presenter glassmorphic badge
                 composite = frame
                 self._draw_presenter_badge(
                     composite,
@@ -216,6 +254,7 @@ class CharacterPresenter:
                     font_badge_sub,
                     width,
                     height,
+                    accent_color,
                 )
 
             writer.append_data(np.array(composite))

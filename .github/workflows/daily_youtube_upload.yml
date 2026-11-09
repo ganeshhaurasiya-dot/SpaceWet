@@ -96,3 +96,4 @@ jobs:
           name: daily-youtube-video
           path: output/**/*.mp4
           retention-days: 7
+

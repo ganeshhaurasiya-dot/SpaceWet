@@ -6,6 +6,8 @@ output/
 .env
 .DS_Store
 client_secrets.json
+client_secret.json
+client_secret*.json
 data/youtube_token.json
 temp/
 temp_assembly/
