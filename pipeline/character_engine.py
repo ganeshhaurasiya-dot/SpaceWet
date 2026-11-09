@@ -276,17 +276,15 @@ class CharacterPresenter:
         top = (new_h - target_h) // 2
         return scaled.crop((left, top, left + target_w, top + target_h))
 
-    def _draw_eye_blink(self, img: Image.Image, w: int, h: int) -> None:
+    def _draw_eye_blink(self, img: Image.Image, w: int, h: int, eye_ratio: float = 0.355) -> None:
         """Draws realistic closed eyelids over the eyes during blink frames."""
         draw = ImageDraw.Draw(img)
-        # Eyes landmarks for 1080x1920
-        left_eye = (int(w * 0.44), int(h * 0.355))
-        right_eye = (int(w * 0.57), int(h * 0.355))
+        eye_y = int(h * eye_ratio)
+        left_eye = (int(w * 0.44), eye_y)
+        right_eye = (int(w * 0.57), eye_y)
         eye_w = int(w * 0.045)
         lid_color = (85, 60, 52)
-        # Left eye lid line
         draw.arc([left_eye[0] - eye_w, left_eye[1] - 4, left_eye[0] + eye_w, left_eye[1] + 6], start=10, end=170, fill=lid_color, width=4)
-        # Right eye lid line
         draw.arc([right_eye[0] - eye_w, right_eye[1] - 4, right_eye[0] + eye_w, right_eye[1] + 6], start=10, end=170, fill=lid_color, width=4)
 
     def _draw_presenter_badge(
@@ -298,6 +296,7 @@ class CharacterPresenter:
         font_role: ImageFont.FreeTypeFont,
         w: int,
         h: int,
+        accent_color: Tuple[int, int, int] = (255, 120, 30),
     ) -> None:
         """Draws a floating glassmorphic presenter badge in the upper-left safe zone."""
         margin_x = int(w * 0.06)
@@ -312,7 +311,7 @@ class CharacterPresenter:
             [margin_x, margin_y, margin_x + badge_w, margin_y + badge_h],
             radius=20,
             fill=(10, 15, 25, 205),
-            outline=(255, 120, 30, 220),
+            outline=accent_color + (220,),
             width=2,
         )
         img.paste(overlay, (0, 0), overlay)
@@ -329,7 +328,7 @@ class CharacterPresenter:
         draw.text((text_x, margin_y + 12), name.upper(), font=font_name, fill=(255, 255, 255))
         draw.text((text_x, margin_y + 50), role.upper(), font=font_role, fill=(255, 180, 50))
 
-    def _composite_pip(self, char_frame: Image.Image, bg_img: Image.Image, w: int, h: int) -> Image.Image:
+    def _composite_pip(self, char_frame: Image.Image, bg_img: Image.Image, w: int, h: int, accent_color: Tuple[int, int, int] = (255, 140, 20)) -> Image.Image:
         """Composites character in an illuminated circular PIP frame over background B-roll."""
         canvas = bg_img.copy()
 
@@ -354,12 +353,12 @@ class CharacterPresenter:
         draw = ImageDraw.Draw(canvas)
         draw.ellipse(
             [pip_cx - pip_radius, pip_cy - pip_radius, pip_cx + pip_radius, pip_cy + pip_radius],
-            outline=(255, 140, 20),
+            outline=accent_color,
             width=5,
         )
         return canvas
 
-    def _composite_split(self, char_frame: Image.Image, bg_img: Image.Image, w: int, h: int) -> Image.Image:
+    def _composite_split(self, char_frame: Image.Image, bg_img: Image.Image, w: int, h: int, accent_color: Tuple[int, int, int] = (255, 140, 30)) -> Image.Image:
         """Top: B-roll footage/graphic, Bottom: Coach Marcus presenting."""
         canvas = Image.new("RGB", (w, h), (10, 12, 18))
 
@@ -374,7 +373,7 @@ class CharacterPresenter:
 
         # Separator line with neon accent
         draw = ImageDraw.Draw(canvas)
-        draw.line([(0, split_y), (w, split_y)], fill=(255, 140, 30), width=4)
+        draw.line([(0, split_y), (w, split_y)], fill=accent_color, width=4)
         return canvas
 
     def _get_font(self, size: int) -> ImageFont.FreeTypeFont:
