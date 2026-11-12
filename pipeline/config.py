@@ -27,8 +27,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 @dataclass
 class ChannelConfig:
     name: str = "Deep Horizon"
-    niche: str = "finance"
-    language: str = "en"
+    niche: str = "fitness"
+    language: str = "hinglish"  # hinglish | hi | en
     format: str = "shorts"
     tone: str = "energetic"
 
@@ -37,20 +37,20 @@ class ChannelConfig:
 class VideoConfig:
     resolution: List[int] = field(default_factory=lambda: [1080, 1920])
     fps: int = 30
-    max_seconds_per_visual: float = 3.5  # Skill 4: Visual change every 2-4 seconds
-    caption_words_per_chunk: int = 3     # Skill 6: Show 2-4 words at a time
+    max_seconds_per_visual: float = 3.0  # Visual change every 2-3.5 seconds
+    caption_words_per_chunk: int = 3     # Show 2-4 words at a time
 
 
 @dataclass
 class AudioConfig:
-    music_volume: float = 0.10           # Skill 7: 8-12% under voice with auto-ducking
-    target_lufs: int = -16               # Skill 3: Normalize loudness to -16 LUFS
+    music_volume: float = 0.10           # 8-12% under voice with auto-ducking
+    target_lufs: int = -16               # Normalize loudness to -16 LUFS
     fade_in_sec: float = 1.0
     fade_out_sec: float = 2.0
-    pause_between_scenes_sec: float = 0.20
+    pause_between_scenes_sec: float = 0.15
     tts_engine: str = "edge-tts"
-    tts_voice: str = "en-US-ChristopherNeural"
-    tts_speed_shorts: str = "1.10"
+    tts_voice: str = "hi-IN-MadhurNeural" # Default Indian energetic voice
+    tts_speed_shorts: str = "1.08"
     tts_speed_long: str = "1.00"
     tts_pitch: str = "+0Hz"
 

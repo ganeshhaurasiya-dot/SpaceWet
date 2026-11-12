@@ -64,8 +64,8 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--niche",
         type=str,
-        default="finance",
-        choices=["finance", "tech", "space", "mindset", "crime", "health", "fitness"],
+        default="fitness",
+        choices=["fitness", "health", "diet", "finance", "tech", "space", "mindset", "crime"],
         help="Channel niche for topic angle and visual styling.",
     )
     parser.add_argument(
@@ -73,20 +73,31 @@ def parse_arguments() -> argparse.Namespace:
         type=str,
         default="shorts",
         choices=["shorts", "long"],
-        help="Video format: shorts (1080x1920 9:16, 30-60s) or long (1920x1080 16:9, 5-10m).",
+        help="Video format: shorts (1080x1920 9:16, 40-60s) or long (1920x1080 16:9, 5-10m).",
     )
     parser.add_argument(
         "--language",
         type=str,
-        default="en",
-        choices=["en", "hi", "es", "fr", "de"],
-        help="Narration language.",
+        default="hinglish",
+        choices=["hinglish", "hi", "en", "es", "fr", "de"],
+        help="Narration language (hinglish=conversational Roman Hindi+English, hi=Hindi, en=English).",
     )
     parser.add_argument(
         "--voice",
         type=str,
-        default=None,
-        help="Edge-TTS neural voice (e.g. en-US-ChristopherNeural, hi-IN-MadhurNeural).",
+        default="hi-IN-MadhurNeural",
+        help="Edge-TTS neural voice or alias (madhur/male, swara/female, prabhat, neerja).",
+    )
+    parser.add_argument(
+        "--ui",
+        action="store_true",
+        help="Launch the interactive Web Studio UI on localhost:8080.",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8080,
+        help="Port for Web Studio UI server.",
     )
     parser.add_argument(
         "--config",
@@ -313,6 +324,13 @@ def run_single_pipeline(
 
 def main() -> int:
     args = parse_arguments()
+
+    if args.ui:
+        from web_ui import start_web_studio
+        print(f"Starting AI YouTube Shorts Studio on http://localhost:{args.port} ...")
+        start_web_studio(port=args.port, config_path=args.config)
+        return 0
+
     cfg = AppConfig.load(Path(args.config) if args.config else None)
 
     # CLI Overrides
@@ -324,6 +342,7 @@ def main() -> int:
         cfg.channel.language = args.language
         # Language-specific default neural voices
         lang_voices = {
+            "hinglish": "hi-IN-MadhurNeural",
             "hi": "hi-IN-MadhurNeural",
             "es": "es-ES-AlvaroNeural",
             "fr": "fr-FR-HenriNeural",
@@ -333,7 +352,15 @@ def main() -> int:
         if not args.voice and args.language in lang_voices:
             cfg.sound.tts_voice = lang_voices[args.language]
     if args.voice:
-        cfg.sound.tts_voice = args.voice
+        voice_map = {
+            "male": "hi-IN-MadhurNeural",
+            "madhur": "hi-IN-MadhurNeural",
+            "female": "hi-IN-SwaraNeural",
+            "swara": "hi-IN-SwaraNeural",
+            "prabhat": "en-IN-PrabhatNeural",
+            "neerja": "en-IN-NeerjaNeural",
+        }
+        cfg.sound.tts_voice = voice_map.get(args.voice.lower(), args.voice)
     if args.output_dir:
         cfg.paths.output_dir = Path(args.output_dir)
 

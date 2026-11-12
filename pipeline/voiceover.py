@@ -103,13 +103,38 @@ class VoiceoverEngine:
         # 3. Local system fallback (macOS say / procedural)
         return self._synthesize_local_fallback(scene_id, text, output_path)
 
+    VOICE_ALIASES = {
+        "male": "hi-IN-MadhurNeural",
+        "madhur": "hi-IN-MadhurNeural",
+        "female": "hi-IN-SwaraNeural",
+        "swara": "hi-IN-SwaraNeural",
+        "prabhat": "en-IN-PrabhatNeural",
+        "neerja": "en-IN-NeerjaNeural",
+        "christopher": "en-US-ChristopherNeural",
+        "guy": "en-US-GuyNeural",
+        "aria": "en-US-AriaNeural",
+    }
+
+    def _resolve_voice(self, requested_voice: Optional[str], text: str) -> str:
+        lang = getattr(self.config.channel, "language", "en")
+        raw_v = (requested_voice or self.config.sound.tts_voice or "").strip()
+        lower_v = raw_v.lower()
+
+        # Check aliases
+        if lower_v in self.VOICE_ALIASES:
+            return self.VOICE_ALIASES[lower_v]
+
+        # Hinglish or Hindi default
+        if lang in ["hinglish", "hi"] or any("\u0900" <= c <= "\u097f" for c in text):
+            if not raw_v or "en-US" in raw_v:
+                return "hi-IN-MadhurNeural"
+
+        return raw_v or "hi-IN-MadhurNeural"
+
     async def _synthesize_edge_tts(self, scene_id: int, text: str, output_path: Path, speed_rate: str) -> SceneAudio:
         import edge_tts
 
-        voice = self.config.sound.tts_voice
-        if self.config.channel.language == "hi" or any("\u0900" <= c <= "\u097f" for c in text):
-            if not voice or "en-US" in voice:
-                voice = "hi-IN-MadhurNeural"
+        voice = self._resolve_voice(self.config.sound.tts_voice, text)
         pitch = self.config.sound.tts_pitch
 
         communicate = edge_tts.Communicate(text=text, voice=voice, rate=speed_rate, pitch=pitch)
@@ -148,7 +173,8 @@ class VoiceoverEngine:
     def _synthesize_gtts(self, scene_id: int, text: str, output_path: Path) -> SceneAudio:
         from gtts import gTTS
 
-        lang = self.config.channel.language or "en"
+        cfg_lang = self.config.channel.language or "en"
+        lang = "hi" if cfg_lang in ["hi", "hinglish"] else cfg_lang
         tts = gTTS(text=text, lang=lang, slow=False)
         tts.save(str(output_path))
         duration = self.get_audio_duration(output_path)

@@ -85,12 +85,17 @@ class ScriptWriter:
 
     def _build_prompt(self, topic: str, niche: str, format_type: str, duration_sec: int) -> str:
         is_short = format_type.lower() == "shorts"
+        lang = getattr(self.config.channel, "language", "en")
+        is_hinglish = lang == "hinglish"
+
         structure_guide = """
-STRUCTURE FOR SHORTS (30-60 sec):
-- Scene 1: Hook (0-3s): a bold claim, question, or surprising fact about this specific topic. NO greetings.
-- Scene 2: Setup (3-10s): why it matters or the historical/scientific context.
-- Scenes 3-4: Body (10-40s): 2-3 beats. Each beat is one idea, one or two short sentences.
-- Final Scene: Payoff / twist (last 5-8s): the answer, surprise, or lesson with a loop-friendly ending.
+STRUCTURE FOR SHORTS (40-60 sec):
+- Scene 1: Hook (0-4s): a bold claim, question, or surprising shocker about this topic. NO greetings, NO "welcome back".
+- Scene 2: Setup (4-12s): why it matters or the hidden shocker/problem.
+- Scenes 3-4: Body beats (12-32s): 2 clear points explaining the science or facts simply.
+- Scene 5: Actionable takeaway / practical rule (32-42s).
+- Scene 6: Payoff / Loop-friendly ending (42-50s): short provocative question or call to action.
+Total word count across all scenes MUST be between 110 and 135 words so the spoken audio lands strictly between 40 and 60 seconds!
 """ if is_short else """
 STRUCTURE FOR LONG FORM (5-10 min):
 - Scene 1: Hook and promise.
@@ -98,10 +103,24 @@ STRUCTURE FOR LONG FORM (5-10 min):
 - Final Scene: Recap and payoff call to action.
 """
 
-        return f"""You are a master faceless YouTube scriptwriter. Write a high-retention script for:
+        language_instruction = """
+LANGUAGE: Conversational HINGLISH (Natural Hindi + English mix in Roman script).
+- Write in ROMAN script (Latin English alphabet, e.g., 'Subah uthte hi paani piyo boss!').
+- Style: Energetic, relatable, conversational Indian creator tone (like BeerBiceps, Fit Tuber, Raj Shamani).
+- Use natural everyday phrases: 'Boss', 'Suno', 'Sach to ye hai', 'Ek minute ruko', 'Kya aapko pata hai?'.
+- NO overly formal Sanskritized Hindi, NO robotic literal translations.
+- Total word count MUST be ~115-135 words (strictly 40-60 seconds speaking time).
+""" if is_hinglish else """
+LANGUAGE: English (Clear, punchy, international creator tone).
+Total word count MUST be ~115-135 words for 40-60 seconds duration.
+"""
+
+        return f"""You are a master YouTube Shorts scriptwriter. Write a high-retention script for:
 TOPIC: "{topic}"
 NICHE: {niche}
 FORMAT: {format_type} ({duration_sec}s target)
+
+{language_instruction}
 
 {structure_guide}
 
@@ -110,10 +129,10 @@ CRITICAL RULES:
 2. Max 15 words per sentence. Max 2 sentences per scene.
 3. Open a new curiosity loop every 8-10 seconds.
 4. NO filler words ("so", "basically", "in this video", "hey guys").
-5. visual_type MUST vary across scenes (mix 'video', 'image', 'text_card', 'stat_card'). NEVER show the same type twice in a row!
+5. visual_type MUST vary across scenes (mix 'character_presenter', 'video', 'image', 'stat_card', 'text_card'). NEVER show the same type twice in a row!
 6. visual_keywords: 3 search keyword variants matching the ACTUAL scene narration and topic.
 7. emphasis_words: list 1-3 specific words per scene to get visual pop styling.
-8. thumbnail_text: Max 3-4 BIG words (e.g. "JUPITER SOUNDS REAL", "THE $1T LIE").
+8. thumbnail_text: Max 3-4 BIG words (e.g. "PAANI KA SECRET", "COFFEE BAND KARO").
 9. title: Under 60 characters, curiosity-driven.
 
 Return ONLY a valid JSON object matching this exact schema:
@@ -125,10 +144,10 @@ Return ONLY a valid JSON object matching this exact schema:
       "id": 1,
       "narration": "First 3 seconds hook statement about {topic}.",
       "visual_keywords": ["keyword variant 1", "keyword variant 2", "keyword variant 3"],
-      "visual_type": "video",
+      "visual_type": "character_presenter",
       "mood": "tense",
       "emphasis_words": ["statement"],
-      "est_duration_sec": 3.5
+      "est_duration_sec": 7.0
     }}
   ],
   "description": "First 2 lines carry hook & keywords.\\n\\nSummary paragraph.\\n\\n#Shorts #{niche}",
@@ -178,6 +197,7 @@ Return ONLY a valid JSON object matching this exact schema:
         high-retention narrative rather than using a static placeholder.
         """
         clean_topic = topic.strip().title()
+        lang = getattr(self.config.channel, "language", "en")
 
         # ── Check for specialized curated scripts for known topic seeds ──
         curated = self._get_curated_script(clean_topic, niche)
@@ -187,12 +207,86 @@ Return ONLY a valid JSON object matching this exact schema:
 
         # ── Dynamic Topic Synthesizer ───────────────────────────────────
         # Extract core subject terms from the topic
-        stopwords = {"the", "a", "an", "why", "how", "what", "is", "of", "and", "in", "to", "for", "that", "this", "inside", "recorded", "completely", "actually"}
+        stopwords = {"the", "a", "an", "why", "how", "what", "is", "of", "and", "in", "to", "for", "that", "this", "inside", "recorded", "completely", "actually", "ke", "ka", "ki", "me", "se"}
         words = [w.strip("?,.:;\"'") for w in clean_topic.split() if w.lower() not in stopwords]
         subject_term = " ".join(words[:3]) if words else clean_topic
         core_kw = words[0] if words else niche
 
-        # Build dynamic, high-engagement scenes tailored to this exact topic
+        if lang == "hinglish":
+            scenes = [
+                SceneItem(
+                    id=1,
+                    narration=f"Subah uthte hi {clean_topic} ke baare me ye secret jaan lo boss, 90 percent log ye galti roz kar rahe hain!",
+                    visual_keywords=[f"{subject_term} coach presenter", f"{core_kw} shock dramatic", "indian fitness advice"],
+                    visual_type="character_presenter",
+                    mood="tense",
+                    emphasis_words=["secret", "galti", "boss"],
+                    est_duration_sec=7.0,
+                ),
+                SceneItem(
+                    id=2,
+                    narration=f"Jab aap {clean_topic} ko galat tarike se follow karte ho, to body ka energy level crash ho jata hai aur metabolism slow pad jata hai.",
+                    visual_keywords=[f"{subject_term} metabolic slowdown", f"{core_kw} scientific graph", "body energy crash"],
+                    visual_type="stat_card",
+                    mood="mysterious",
+                    emphasis_words=["galat tarike", "metabolism"],
+                    est_duration_sec=8.0,
+                ),
+                SceneItem(
+                    id=3,
+                    narration=f"Medical science ke mutabiq, {subject_term} ko sahi tarike se use karne par body cells instant repair aur recovery mode me aate hain.",
+                    visual_keywords=[f"{subject_term} microscopic cell active", f"{core_kw} cellular repair", "healthy organs working"],
+                    visual_type="image",
+                    mood="exciting",
+                    emphasis_words=["medical science", "instant repair"],
+                    est_duration_sec=8.0,
+                ),
+                SceneItem(
+                    id=4,
+                    narration=f"Iska golden rule bohot simple hai: consistent timing follow karo aur daily hydration ke saath isko apni lifestyle habit banao.",
+                    visual_keywords=[f"{subject_term} daily routine calendar", f"{core_kw} discipline workout", "healthy lifestyle habits"],
+                    visual_type="text_card",
+                    mood="exciting",
+                    emphasis_words=["golden rule", "lifestyle habit"],
+                    est_duration_sec=7.5,
+                ),
+                SceneItem(
+                    id=5,
+                    narration=f"Sirf ek week me aapki daily energy double hogi, focus improve hoga aur body endurance noticeably enhance ho jayegi.",
+                    visual_keywords=[f"{subject_term} high energy athletic", f"{core_kw} running stamina", "smiling active fitness"],
+                    visual_type="character_presenter",
+                    mood="exciting",
+                    emphasis_words=["daily energy", "focus", "endurance"],
+                    est_duration_sec=7.5,
+                ),
+                SceneItem(
+                    id=6,
+                    narration=f"Kya aap {clean_topic} ko try karoge? Abhi comment me batao aur daily fitness facts ke liye follow karo!",
+                    visual_keywords=[f"{subject_term} coach thumbs up", f"{core_kw} subscribe follow motivation", "gym motivation coach"],
+                    visual_type="video",
+                    mood="exciting",
+                    emphasis_words=["comment", "follow karo"],
+                    est_duration_sec=7.0,
+                ),
+            ]
+
+            thumb_words = f"{core_kw.upper()} KA SACH"[:20]
+            script = ScriptV2(
+                title=f"{clean_topic}: Sahi Tarika Aur Fayde",
+                hook=scenes[0].narration,
+                scenes=scenes,
+                description=(
+                    f"{scenes[0].narration}\n\n"
+                    f"{clean_topic} ke baare me complete breakdown aur scientifically verified facts.\n\n"
+                    f"#Shorts #hinglish #fitness #health #{niche.replace(' ', '')}"
+                ),
+                tags=["hinglish", niche, "fitness", "health", "shorts", "bodybuilding", "diet", subject_term.lower()[:20]],
+                thumbnail_text=thumb_words,
+            )
+            self._post_process_script(script, format_type)
+            return script
+
+        # Build dynamic, high-engagement scenes tailored to this exact topic (English default)
         scenes = [
             SceneItem(
                 id=1,
@@ -264,7 +358,402 @@ Return ONLY a valid JSON object matching this exact schema:
         lower_t = topic.lower()
         lang = getattr(self.config.channel, "language", "en")
 
-        # ── 0. Hindi Language Curated Scripts (Devanagari) ──────────────
+        # ── 0a. Conversational Hinglish Curated Scripts (Roman Script) ───
+        if lang == "hinglish":
+            if any(w in lower_t for w in ["water", "paani", "hydration", "subah"]):
+                return ScriptV2(
+                    title="Subah Uthte Hi Paani Peene Ke 3 Fayde",
+                    hook="Subah uthte hi sabse pehle phone chhodkar ek glass paani piyo boss, kyunki aapki body pichhle 8 ghante se dehydrated hai!",
+                    scenes=[
+                        SceneItem(
+                            id=1,
+                            narration="Subah uthte hi sabse pehle phone chhodkar ek glass paani piyo boss, kyunki aapki body pichhle 8 ghante se completely dehydrated hai!",
+                            visual_keywords=["fitness coach athletic presenter", "glass pure fresh water morning", "tired eyes morning phone"],
+                            visual_type="character_presenter",
+                            mood="tense",
+                            emphasis_words=["ek glass paani", "boss", "dehydrated"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=2,
+                            narration="Raat bhar me hamari body lagbhag aadha litre paani lose kar deti hai, jisse blood thick hota hai aur brain sluggish feel karta hai.",
+                            visual_keywords=["human cellular dehydration 3d", "blood circulation diagram", "brain fog tiredness"],
+                            visual_type="stat_card",
+                            mood="mysterious",
+                            emphasis_words=["aadha litre", "blood thick", "sluggish"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=3,
+                            narration="Jaise hi aap paani peete ho, aapka resting metabolism turant 24 percent boost ho jata hai aur digestion fire active ho jati hai.",
+                            visual_keywords=["stomach digestive fire metabolism", "cellular energy mitochondria glow", "speedometer gauge needle 24 percent"],
+                            visual_type="image",
+                            mood="exciting",
+                            emphasis_words=["metabolism", "24 percent boost", "active"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=4,
+                            narration="Aur agar aap isme ek chutki sendha namak mila lo, to electrolytes cellular hydration ko 10 guna fast absorb karvate hain.",
+                            visual_keywords=["himalayan pink rock salt crystals", "glass pure mineral water lemon", "healthy hydration minerals"],
+                            visual_type="text_card",
+                            mood="exciting",
+                            emphasis_words=["sendha namak", "10 guna fast"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=5,
+                            narration="Sirf 7 din ye routine follow karke dekho: aapki energy double hogi, skin glow karegi aur afternoon fatigue hamesha ke liye khatam!",
+                            visual_keywords=["fitness coach smiling high energy", "healthy glowing skin face", "vibrant active runner morning"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["energy double", "skin glow", "fatigue khatam"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=6,
+                            narration="To kal subah sabse pehle kya karoge? Comment me batao aur verified daily health secrets ke liye subscribe karo!",
+                            visual_keywords=["fitness trainer camera thumbs up", "athletic motivation gym", "subscribe button bell animation"],
+                            visual_type="video",
+                            mood="exciting",
+                            emphasis_words=["comment", "subscribe karo"],
+                            est_duration_sec=7.0,
+                        ),
+                    ],
+                    description="Subah uthte hi khali pet paani peene ke 3 scientific fayde. Kyun subah ka paani aapki energy double karta hai?\n\n#Shorts #hinglish #fitness #health #water #hydration #diet",
+                    tags=["hinglish", "fitness", "health", "water", "paani", "hydration", "shorts", "subah ka paani", "metabolism"],
+                    thumbnail_text="SUBAH PAANI KA SECRET",
+                )
+
+            if any(w in lower_t for w in ["coffee", "caffeine", "khali pet"]):
+                return ScriptV2(
+                    title="Subah Khali Pet Coffee Peena Band Karo",
+                    hook="Subah uthte hi khali pet coffee peena band karo boss! Aap anjaane me apna metabolism crash kar rahe ho.",
+                    scenes=[
+                        SceneItem(
+                            id=1,
+                            narration="Subah uthte hi khali pet coffee peena band karo boss! Aap anjaane me apna metabolism aur energy crash kar rahe ho.",
+                            visual_keywords=["fitness coach athletic presenter", "espresso pouring dark cup", "tired person clock alarm"],
+                            visual_type="character_presenter",
+                            mood="tense",
+                            emphasis_words=["coffee band", "boss", "energy crash"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=2,
+                            narration="Subah jagte hi body natural cortisol hormone banati hai jo hume energetic feel karwata hai, par coffee is natural switch ko hijack kar leti hai.",
+                            visual_keywords=["cortisol hormone graph surge", "human body hormone endocrine system", "caffeine molecule bond"],
+                            visual_type="stat_card",
+                            mood="mysterious",
+                            emphasis_words=["cortisol hormone", "natural switch", "hijack"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=3,
+                            narration="Natija? Dopahar do baje tak bhayanak brain fog aur fatigue hota hai, aur body adrenal stress me chali jati hai.",
+                            visual_keywords=["exhausted office worker desk asleep", "adrenal gland stress hormone", "battery drain low red icon"],
+                            visual_type="image",
+                            mood="tense",
+                            emphasis_words=["brain fog", "fatigue", "adrenal stress"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=4,
+                            narration="Iska golden rule simple hai: jagane ke kam se kam 90 minute baad apni coffee enjoy karo, jab cortisol naturally drop ho.",
+                            visual_keywords=["clock timer 90 minutes", "healthy lifestyle morning coffee terrace", "sunlight morning fresh air"],
+                            visual_type="text_card",
+                            mood="exciting",
+                            emphasis_words=["90 minute baad", "golden rule"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=5,
+                            narration="Pehle ek glass paani piyo aur light sunlight lo, fir dekho pure din uninterrupted clean focus ka kamaal.",
+                            visual_keywords=["fitness coach smiling energetic", "healthy morning hydration sunlight", "athletic trainer gym advice"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["clean focus", "kamaal"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=6,
+                            narration="Kya aap bhi subah pehle coffee peete ho? Honest answer comment me do aur real health hacks ke liye follow karo!",
+                            visual_keywords=["trainer thumbs up gym background", "fitness motivation indian creator", "follow bell icon click"],
+                            visual_type="video",
+                            mood="exciting",
+                            emphasis_words=["comment", "follow karo"],
+                            est_duration_sec=7.0,
+                        ),
+                    ],
+                    description="Subah khali pet coffee peena kyun band karna chahiye? 90 minute ka scientific rule jaanein.\n\n#Shorts #hinglish #fitness #coffee #caffeine #health",
+                    tags=["hinglish", "coffee", "caffeine", "fitness", "health", "shorts", "cortisol", "energy crash"],
+                    thumbnail_text="COFFEE PEENA BAND",
+                )
+
+            if any(w in lower_t for w in ["sugar", "chini", "sweet", "meetha"]):
+                return ScriptV2(
+                    title="14 Din Tak Sugar Band Karne Se Kya Hoga",
+                    hook="Agar aap sirf 14 din ke liye refined sugar completely band kar do, to aapki body me kya chamatkar hoga?",
+                    scenes=[
+                        SceneItem(
+                            id=1,
+                            narration="Agar aap sirf 14 din ke liye refined sugar completely band kar do, to aapki body me kya zabardast transformation hoga?",
+                            visual_keywords=["fitness coach athletic presenter", "sugar cubes falling dark table", "unhealthy sweets vs fresh fruit"],
+                            visual_type="character_presenter",
+                            mood="tense",
+                            emphasis_words=["14 din", "refined sugar", "transformation"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=2,
+                            narration="Pehle 72 ghante me liver stored glycogen release karega aur aapka 2 se 3 kilo water bloat turant drain ho jayega.",
+                            visual_keywords=["liver glycogen flush medical 3d", "bathroom scale pounds dropping", "water weight loss graph"],
+                            visual_type="stat_card",
+                            mood="mysterious",
+                            emphasis_words=["glycogen", "water bloat", "drain"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=3,
+                            narration="7th day tak brain ke dopamine receptors reset ho jayenge, baar-baar sweet cravings aur fake hunger hamesha ke liye band ho jayegi.",
+                            visual_keywords=["dopamine receptor neural synapses glowing", "clear minded focused person", "healthy clean eating bowl"],
+                            visual_type="image",
+                            mood="exciting",
+                            emphasis_words=["dopamine reset", "cravings band"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=4,
+                            narration="14th day tak insulin sensitivity normal level par aayegi, facial skin glow karegi aur body deep fat-burning mode me switch ho jayegi.",
+                            visual_keywords=["cellular insulin receptors working", "clear glowing facial skin woman", "fat burning metabolic furnace"],
+                            visual_type="text_card",
+                            mood="exciting",
+                            emphasis_words=["insulin normal", "skin glow", "fat-burning"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=5,
+                            narration="Aapki all-day energy rocket ki tarah steady rahegi aur afternoon sugar crashes bilkul zero ho jayenge.",
+                            visual_keywords=["fitness coach energetic smiling", "stamina running trail morning", "athletic trainer gym"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["steady energy", "zero crash"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=6,
+                            narration="Kya aap ye 14 din ka no-sugar challenge le sakte ho? Comment me 'YES' likho aur daily fitness secrets ke liye follow karo!",
+                            visual_keywords=["trainer thumbs up gym camera", "healthy lifestyle motivation", "follow subscribe notification"],
+                            visual_type="video",
+                            mood="exciting",
+                            emphasis_words=["comment YES", "follow karo"],
+                            est_duration_sec=7.0,
+                        ),
+                    ],
+                    description="14 din tak sugar chhodne se sharir me kya badlav aate hain? Janiye no-sugar challenge ka science.\n\n#Shorts #hinglish #sugar #fitness #health #diet #fatloss",
+                    tags=["hinglish", "sugar", "no sugar", "fitness", "health", "fat loss", "shorts", "skin glow", "cravings"],
+                    thumbnail_text="14 DIN SUGAR BAND",
+                )
+
+            if any(w in lower_t for w in ["sleep", "neend", "insomnia", "so nahi"]):
+                return ScriptV2(
+                    title="Raat Ko 2 Minute Me Gehri Neend Ka Hack",
+                    hook="Raat ko ghanto tak phone scroll karte rehte ho aur neend nahi aati? Suno ye 2-minute formula!",
+                    scenes=[
+                        SceneItem(
+                            id=1,
+                            narration="Raat ko ghanto tak bed par phone scroll karte rehte ho aur neend nahi aati? Suno ye clinically proven formula!",
+                            visual_keywords=["person in bed blue light smartphone", "insomnia sleepless dark bedroom", "fitness coach presenter"],
+                            visual_type="character_presenter",
+                            mood="tense",
+                            emphasis_words=["phone scroll", "neend nahi aati", "formula"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=2,
+                            narration="Screen ki blue light melatonin sleep hormone ko suppress kar deti hai, jisse dimag continuously hyper-alert rehta hai.",
+                            visual_keywords=["smartphone blue light melatonin wave", "brain neural hyperactivity scan", "clock 2 am dark room"],
+                            visual_type="stat_card",
+                            mood="mysterious",
+                            emphasis_words=["blue light", "melatonin", "hyper-alert"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=3,
+                            narration="Bed par aakar military 4-7-8 breathing method karo: 4 second inhale karo, 7 second hold karo, aur 8 second me slowly exhale karo.",
+                            visual_keywords=["lungs breathing technique animation", "deep peaceful meditation exhale", "heart rate slowing monitor"],
+                            visual_type="image",
+                            mood="calm",
+                            emphasis_words=["4-7-8 method", "slowly exhale"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=4,
+                            narration="Ye rhythm heart rate drop karta hai aur nervous system ko turant deep rest mode me bhejta hai.",
+                            visual_keywords=["calm nervous system pulse wave", "relaxing cozy bedroom warm light", "sleeping soundly peaceful face"],
+                            visual_type="text_card",
+                            mood="calm",
+                            emphasis_words=["heart rate drop", "deep rest mode"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=5,
+                            narration="Saath me room ka temperature cool rakho aur phone ko dusre kamre me rakh do, 2 minute me deep restorative neend aayegi.",
+                            visual_keywords=["peaceful dark bedroom cozy blanket", "fitness coach smiling warm", "restful deep sleep night"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["cool temperature", "deep neend"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=6,
+                            narration="Aaj raat hi ye method try karo aur kal subah wake-up freshness feel karo. Daily health hacks ke liye subscribe karo!",
+                            visual_keywords=["coach thumbs up athletic", "morning fresh energetic wake up", "subscribe bell icon notification"],
+                            visual_type="video",
+                            mood="exciting",
+                            emphasis_words=["try karo", "subscribe karo"],
+                            est_duration_sec=7.0,
+                        ),
+                    ],
+                    description="Raat ko 2 minute me gehri neend paane ka proven formula. Insomnia aur sleep problems ka permanent solution.\n\n#Shorts #hinglish #sleep #neend #health #insomnia #recovery",
+                    tags=["hinglish", "sleep", "neend", "insomnia", "health", "fitness", "shorts", "military method", "recovery"],
+                    thumbnail_text="2 MINUTE ME NEEND",
+                )
+
+            if any(w in lower_t for w in ["egg", "ande", "protein", "cholesterol"]):
+                return ScriptV2(
+                    title="Daily Eggs Khane Se Kya Cholesterol Badhta Hai",
+                    hook="Kisine bola hai ki daily 3-4 eggs khane se heart attack ka risk badhta hai? Boss, ye sabse bada myth hai!",
+                    scenes=[
+                        SceneItem(
+                            id=1,
+                            narration="Kisine bola hai ki daily 3-4 eggs khane se heart attack ka risk badhta hai? Boss, ye sabse bada fitness myth hai!",
+                            visual_keywords=["fitness coach athletic presenter", "fresh organic eggs cracked skillet", "healthy muscular physique gym"],
+                            visual_type="character_presenter",
+                            mood="tense",
+                            emphasis_words=["heart attack risk", "boss", "fitness myth"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=2,
+                            narration="Top cardiologists prove kar chuke hain ki dietary cholesterol aapke blood cholesterol ko direct harm nahi karta.",
+                            visual_keywords=["cardiologist doctor heart stethoscope", "artery clean blood flow medical 3d", "clinical research laboratory"],
+                            visual_type="stat_card",
+                            mood="mysterious",
+                            emphasis_words=["cardiologists", "dietary cholesterol", "harm nahi karta"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=3,
+                            narration="Egg yolk me choline, vitamin D aur bioavailable protein hota hai jo testosterone aur brain focus ko skyrocket karta hai.",
+                            visual_keywords=["golden egg yolk nutrient vitamins", "brain cognitive focus neurons", "muscle protein synthesis cellular"],
+                            visual_type="image",
+                            mood="exciting",
+                            emphasis_words=["choline", "vitamin D", "testosterone"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=4,
+                            narration="Eggs khane se actually good HDL cholesterol badhta hai jo dil ko protect karta hai aur muscle repair double karta hai.",
+                            visual_keywords=["good HDL cholesterol vascular graph", "strong heart cardio pumping", "athletic biceps workout gym"],
+                            visual_type="text_card",
+                            mood="exciting",
+                            emphasis_words=["good HDL", "dil protect", "muscle repair"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=5,
+                            narration="Real culprit refined seed oils aur refined carbs hain, whole eggs to nature ka ultimate superfood hain.",
+                            visual_keywords=["fitness coach holding healthy plate", "fresh nutritious breakfast eggs avocado", "healthy lifestyle athlete"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["seed oils culprit", "ultimate superfood"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=6,
+                            narration="Aap daily kitne ande khate ho? Comment karke batao aur verified nutritional truths ke liye follow karo!",
+                            visual_keywords=["athletic coach camera smile gym", "fitness motivation high five", "subscribe bell alert"],
+                            visual_type="video",
+                            mood="exciting",
+                            emphasis_words=["comment", "follow karo"],
+                            est_duration_sec=7.0,
+                        ),
+                    ],
+                    description="Daily eggs khane se kya cholesterol badhta hai? जानिए eggs aur heart health ka complete medical truth.\n\n#Shorts #hinglish #eggs #protein #cholesterol #fitness #diet #health",
+                    tags=["hinglish", "eggs", "protein", "cholesterol", "fitness", "diet", "shorts", "bodybuilding", "heart health"],
+                    thumbnail_text="DAILY EGGS KA SACH",
+                )
+
+            if any(w in lower_t for w in ["fat loss", "weight loss", "belly fat", "charbi", "vajan"]):
+                return ScriptV2(
+                    title="Pet Ki Ziddi Charbi Pighlane Ka Secret Rule",
+                    hook="Hazaaro crunches lagane ke baad bhi belly fat kam nahi ho raha? Kyunki spot reduction ek massive lie hai boss!",
+                    scenes=[
+                        SceneItem(
+                            id=1,
+                            narration="Hazaaro crunches lagane ke baad bhi belly fat kam nahi ho raha? Kyunki spot reduction ek massive lie hai boss!",
+                            visual_keywords=["fitness coach athletic presenter", "person measuring waist tape", "gym workout abdominal crunches"],
+                            visual_type="character_presenter",
+                            mood="tense",
+                            emphasis_words=["belly fat", "spot reduction", "massive lie"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=2,
+                            narration="Aap kisi ek specific body part se fat direct melt nahi kar sakte, fat hamesha overall caloric deficit se burn hota hai.",
+                            visual_keywords=["fat cell lipolysis breakdown 3d", "caloric deficit scale balance", "human anatomy fat distribution"],
+                            visual_type="stat_card",
+                            mood="mysterious",
+                            emphasis_words=["caloric deficit", "overall burn"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=3,
+                            narration="Subah empty stomach 30 minute brisk walking karo aur daily diet me protein intake 1.5 gram per kg bodyweight rakho.",
+                            visual_keywords=["morning brisk walking outdoor sunrise", "high protein clean chicken fish paneer", "step tracker pedometer 10000"],
+                            visual_type="image",
+                            mood="exciting",
+                            emphasis_words=["brisk walking", "protein 1.5g"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=4,
+                            narration="Evening 7 baje ke baad heavy carbs avoid karo taaki night me insulin low rahe aur growth hormone continuous fat burn kare.",
+                            visual_keywords=["clock 7 pm light dinner salad", "insulin curve dropping graph", "sleep fat burning metabolism"],
+                            visual_type="text_card",
+                            mood="exciting",
+                            emphasis_words=["heavy carbs avoid", "growth hormone"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=5,
+                            narration="Sirf 3 se 4 week ye discipline maintain karo, aapka waist size noticeably shrink hoga aur abs visible hona start ho jayenge.",
+                            visual_keywords=["fitness coach smiling lean physique", "athletic abs transformation mirror", "healthy gym trainer"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["waist shrink", "abs visible"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=6,
+                            narration="Aapka target kitna weight loss karna hai? Niche comment me batao aur daily fitness hacks ke liye follow karo!",
+                            visual_keywords=["coach thumbs up camera gym", "fitness motivation high energy", "follow subscribe notification"],
+                            visual_type="video",
+                            mood="exciting",
+                            emphasis_words=["comment", "follow karo"],
+                            est_duration_sec=7.0,
+                        ),
+                    ],
+                    description="Pet ki ziddi charbi kaise pighlayein? Caloric deficit aur 7 PM rule ka scientific explanation.\n\n#Shorts #hinglish #bellyfat #fatloss #weightloss #fitness #diet #abs",
+                    tags=["hinglish", "belly fat", "fat loss", "weight loss", "charbi", "fitness", "shorts", "abs workout", "diet"],
+                    thumbnail_text="BELLY FAT GAYAB",
+                )
+
+            # If no curated Hinglish seed matched, return None so dynamic Hinglish synthesizer builds a custom script
+            return None
+
+        # ── 0b. Hindi Language Curated Scripts (Devanagari) ─────────────
         if lang == "hi" or any("\u0900" <= c <= "\u097f" for c in topic):
             if any(w in lower_t for w in ["sugar", "चीनी", "मीठा"]):
                 return ScriptV2(

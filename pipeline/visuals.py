@@ -111,13 +111,13 @@ class VisualsEngine:
 
     def _pick_alternating_type(self, preferred: str, last_type: str) -> str:
         """Ensures consecutive visuals never share the same type."""
-        types_pool = ["character_presenter", "video", "image", "stat_card", "text_card"]
+        types_pool = ["character_presenter", "ai_image", "video", "stat_card", "image", "text_card"]
         if preferred != last_type:
             return preferred
         for t in types_pool:
             if t != last_type and t != preferred:
                 return t
-        return "image"
+        return "ai_image"
 
     def _fetch_or_create_subclip(
         self,
@@ -131,12 +131,18 @@ class VisualsEngine:
         output_dir: Path,
         audio_path: Optional[Path] = None,
     ) -> VisualSubClip:
-        query = keywords[0] if keywords else "cinematic moody"
+        query = keywords[0] if keywords else "cinematic fitness health"
         width = 1080 if target_aspect == "9:16" else 1920
         height = 1920 if target_aspect == "9:16" else 1080
 
-        # 0. Character Presenter (Skill: Audio-reactive talking coach)
+        # 0. Character Presenter (Audio-reactive talking presenter)
         coach_img = Path("assets/characters/coach_marcus.jpg")
+        # If female voice or maya requested, use coach_maya
+        voice = getattr(self.config.sound, "tts_voice", "")
+        if "Swara" in voice or "Neerja" in voice or "female" in voice.lower():
+            if Path("assets/characters/coach_maya.jpg").exists():
+                coach_img = Path("assets/characters/coach_maya.jpg")
+
         if visual_type == "character_presenter" and coach_img.exists() and audio_path and audio_path.exists():
             dest_vid = output_dir / f"scene_{scene_id}_{sub_index}_presenter.mp4"
             layout = "full"
@@ -154,6 +160,7 @@ class VisualsEngine:
 
             try:
                 presenter = CharacterPresenter(coach_img)
+                badge_name = "COACH MAYA" if "maya" in coach_img.name.lower() else "COACH MARCUS"
                 presenter.render_talking_clip(
                     audio_path=audio_path,
                     dest_video_path=dest_vid,
@@ -162,7 +169,7 @@ class VisualsEngine:
                     height=height,
                     fps=self.config.video.fps,
                     layout=layout,
-                    badge_name="COACH MARCUS",
+                    badge_name=badge_name,
                     badge_role="Functional Health Coach",
                     background_broll=bg_broll,
                 )
@@ -178,7 +185,13 @@ class VisualsEngine:
             except Exception as e:
                 print(f"[Visuals] Warning: Character presenter rendering failed: {e}. Falling back to image/card.")
 
-        # 0b. Local curated fitness/health assets
+        # 0b. AI Image Generation (Pollinations AI Flux / SDXL)
+        if visual_type in ["ai_image", "image", "video"]:
+            ai_clip = self._fetch_ai_image(scene_id, sub_index, keywords, scene_text, duration, target_aspect, output_dir)
+            if ai_clip:
+                return ai_clip
+
+        # 0c. Local curated fitness/health assets
         for kw in keywords:
             kw_low = kw.lower()
             if any(k in kw_low for k in ["gym", "workout", "lifting", "training", "weights", "exercise"]):
@@ -231,13 +244,7 @@ class VisualsEngine:
                 if vid:
                     return vid
 
-        # 3. Still Image (Pexels photo / Picsum / Unsplash)
-        if requests:
-            photo = self._fetch_photo(scene_id, sub_index, keywords, duration, target_aspect, output_dir)
-            if photo:
-                return photo
-
-        # 4. Fallback: Procedural Card / Visual
+        # 3. Fallback: Procedural Card / Visual
         dest = output_dir / f"scene_{scene_id}_{sub_index}_card.png"
         self._generate_kinetic_card(scene_text, "text_card", dest, target_aspect)
         return VisualSubClip(
@@ -249,6 +256,49 @@ class VisualsEngine:
             source="fallback_card",
             keywords=keywords,
         )
+
+    def _fetch_ai_image(
+        self,
+        scene_id: int,
+        sub_i: int,
+        keywords: List[str],
+        scene_text: str,
+        duration: float,
+        target_aspect: str,
+        output_dir: Path,
+    ) -> Optional[VisualSubClip]:
+        """Fetches a photorealistic AI image via Pollinations AI Flux with disk caching."""
+        try:
+            import urllib.request
+            import urllib.parse
+
+            width = 1080 if target_aspect == "9:16" else 1920
+            height = 1920 if target_aspect == "9:16" else 1080
+
+            kw = keywords[0] if keywords else "fitness health lifestyle"
+            prompt = f"{kw}, high resolution, cinematic lighting, photorealistic 8k, vibrant colors, dramatic contrast"
+            cache_hash = hashlib.md5(f"{prompt}_{target_aspect}".encode()).hexdigest()
+            cache_file = self.cache_dir / f"ai_{cache_hash}.jpg"
+
+            if cache_file.exists() and cache_file.stat().st_size > 15000:
+                dest = output_dir / f"scene_{scene_id}_{sub_i}_ai.jpg"
+                shutil.copyfile(cache_file, dest)
+                return VisualSubClip(scene_id, sub_i, dest, "image", duration, "pollinations_ai_cached", keywords)
+
+            encoded_prompt = urllib.parse.quote(prompt)
+            url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width={width}&height={height}&nologo=true&model=flux"
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+            with urllib.request.urlopen(req, timeout=12) as response:
+                img_data = response.read()
+                if len(img_data) > 15000:
+                    with open(cache_file, "wb") as f:
+                        f.write(img_data)
+                    dest = output_dir / f"scene_{scene_id}_{sub_i}_ai.jpg"
+                    shutil.copyfile(cache_file, dest)
+                    return VisualSubClip(scene_id, sub_i, dest, "image", duration, "pollinations_ai", keywords)
+        except Exception:
+            pass  # Offline or timed out -> gracefully falls back to local assets
+        return None
 
     def _fetch_pexels_video(
         self, scene_id: int, sub_i: int, keywords: List[str],
