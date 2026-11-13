@@ -110,6 +110,8 @@ class VoiceoverEngine:
         "swara": "hi-IN-SwaraNeural",
         "prabhat": "en-IN-PrabhatNeural",
         "neerja": "en-IN-NeerjaNeural",
+        "neerja_expressive": "en-IN-NeerjaExpressiveNeural",
+        "expressive": "en-IN-NeerjaExpressiveNeural",
         "christopher": "en-US-ChristopherNeural",
         "guy": "en-US-GuyNeural",
         "aria": "en-US-AriaNeural",

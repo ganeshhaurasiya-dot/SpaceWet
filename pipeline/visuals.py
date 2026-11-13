@@ -16,6 +16,9 @@ import json
 import math
 import random
 import re
+import shutil
+import urllib.parse
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -111,7 +114,7 @@ class VisualsEngine:
 
     def _pick_alternating_type(self, preferred: str, last_type: str) -> str:
         """Ensures consecutive visuals never share the same type."""
-        types_pool = ["character_presenter", "ai_image", "video", "stat_card", "image", "text_card"]
+        types_pool = ["ai_image", "stat_card", "image", "text_card"]
         if preferred != last_type:
             return preferred
         for t in types_pool:
@@ -131,109 +134,56 @@ class VisualsEngine:
         output_dir: Path,
         audio_path: Optional[Path] = None,
     ) -> VisualSubClip:
-        query = keywords[0] if keywords else "cinematic fitness health"
+        query = keywords[0] if keywords else "fitness health lifestyle"
         width = 1080 if target_aspect == "9:16" else 1920
         height = 1920 if target_aspect == "9:16" else 1080
 
-        # 0. Character Presenter (Audio-reactive talking presenter)
-        coach_img = Path("assets/characters/coach_marcus.jpg")
-        # If female voice or maya requested, use coach_maya
-        voice = getattr(self.config.sound, "tts_voice", "")
-        if "Swara" in voice or "Neerja" in voice or "female" in voice.lower():
-            if Path("assets/characters/coach_maya.jpg").exists():
-                coach_img = Path("assets/characters/coach_maya.jpg")
+        # 0. Character Presenter: reserved for opening Hook (Scene 1) and Call To Action (Scene 6)
+        # Avoid showing presenter during technical/body beats (Scenes 2-5) or consecutive subclips
+        is_hook_or_cta = scene_id in [1, 6]
+        if visual_type == "character_presenter" and is_hook_or_cta and sub_index == 1 and audio_path and audio_path.exists():
+            coach_img = Path("assets/characters/coach_marcus.jpg")
+            voice = getattr(self.config.sound, "tts_voice", "")
+            if "Swara" in voice or "Neerja" in voice or "female" in voice.lower():
+                if Path("assets/characters/coach_maya.jpg").exists():
+                    coach_img = Path("assets/characters/coach_maya.jpg")
 
-        if visual_type == "character_presenter" and coach_img.exists() and audio_path and audio_path.exists():
-            dest_vid = output_dir / f"scene_{scene_id}_{sub_index}_presenter.mp4"
-            layout = "full"
-            bg_broll = None
-            if scene_id in [2, 3]:
-                layout = "pip"
-                broll_cand = Path("assets/fitness/healthy_morning_water.jpg")
-                if broll_cand.exists():
-                    bg_broll = broll_cand
-            elif scene_id == 4:
-                layout = "split"
-                broll_cand = Path("assets/fitness/gym_workout_action.jpg")
-                if broll_cand.exists():
-                    bg_broll = broll_cand
-
-            try:
-                presenter = CharacterPresenter(coach_img)
-                badge_name = "COACH MAYA" if "maya" in coach_img.name.lower() else "COACH MARCUS"
-                presenter.render_talking_clip(
-                    audio_path=audio_path,
-                    dest_video_path=dest_vid,
-                    duration_sec=duration,
-                    width=width,
-                    height=height,
-                    fps=self.config.video.fps,
-                    layout=layout,
-                    badge_name=badge_name,
-                    badge_role="Functional Health Coach",
-                    background_broll=bg_broll,
-                )
-                return VisualSubClip(
-                    scene_id=scene_id,
-                    sub_index=sub_index,
-                    file_path=dest_vid,
-                    visual_type="video",
-                    duration=duration,
-                    source="character_presenter",
-                    keywords=keywords,
-                )
-            except Exception as e:
-                print(f"[Visuals] Warning: Character presenter rendering failed: {e}. Falling back to image/card.")
-
-        # 0b. AI Image Generation (Pollinations AI Flux / SDXL)
-        if visual_type in ["ai_image", "image", "video"]:
-            ai_clip = self._fetch_ai_image(scene_id, sub_index, keywords, scene_text, duration, target_aspect, output_dir)
-            if ai_clip:
-                return ai_clip
-
-        # 0c. Local curated fitness/health assets
-        for kw in keywords:
-            kw_low = kw.lower()
-            if any(k in kw_low for k in ["gym", "workout", "lifting", "training", "weights", "exercise"]):
-                gym_asset = Path("assets/fitness/gym_workout_action.jpg")
-                if gym_asset.exists():
+            if coach_img.exists():
+                dest_vid = output_dir / f"scene_{scene_id}_{sub_index}_presenter.mp4"
+                try:
+                    presenter = CharacterPresenter(coach_img)
+                    badge_name = "COACH MAYA" if "maya" in coach_img.name.lower() else "COACH MARCUS"
+                    presenter.render_talking_clip(
+                        audio_path=audio_path,
+                        dest_video_path=dest_vid,
+                        duration_sec=duration,
+                        width=width,
+                        height=height,
+                        fps=self.config.video.fps,
+                        layout="full",
+                        badge_name=badge_name,
+                        badge_role="Functional Health Coach",
+                    )
+                    self.used_clip_ids_in_run.add(f"presenter_{scene_id}_{sub_index}")
                     return VisualSubClip(
                         scene_id=scene_id,
                         sub_index=sub_index,
-                        file_path=gym_asset,
-                        visual_type="image",
+                        file_path=dest_vid,
+                        visual_type="video",
                         duration=duration,
-                        source="curated_gym_asset",
+                        source="character_presenter",
                         keywords=keywords,
                     )
-            if any(k in kw_low for k in ["water", "salt", "hydration", "lemon", "drink", "mineral"]):
-                water_asset = Path("assets/fitness/healthy_morning_water.jpg")
-                if water_asset.exists():
-                    return VisualSubClip(
-                        scene_id=scene_id,
-                        sub_index=sub_index,
-                        file_path=water_asset,
-                        visual_type="image",
-                        duration=duration,
-                        source="curated_water_asset",
-                        keywords=keywords,
-                    )
+                except Exception as e:
+                    print(f"[Visuals] Warning: Presenter render failed: {e}. Falling back to AI image.")
 
-        # 1. Stat Card or Text Card
-        if visual_type in ["stat_card", "text_card"]:
-            dest = output_dir / f"scene_{scene_id}_{sub_index}_{visual_type}.png"
-            self._generate_kinetic_card(scene_text, visual_type, dest, target_aspect)
-            return VisualSubClip(
-                scene_id=scene_id,
-                sub_index=sub_index,
-                file_path=dest,
-                visual_type=visual_type,
-                duration=duration,
-                source="generated_card",
-                keywords=keywords,
-            )
+        # 1. AI-Generated Relevant Image (Pollinations AI Flux / SDXL)
+        # High quality visual uniquely matching the sentence narration
+        ai_clip = self._fetch_ai_image(scene_id, sub_index, keywords, scene_text, duration, target_aspect, output_dir)
+        if ai_clip:
+            return ai_clip
 
-        # 2. Stock Video (Pexels / Pixabay)
+        # 2. Stock Video (Pexels / Pixabay if API keys provided)
         if visual_type == "video":
             if self.config.pexels_api_key and requests:
                 vid = self._fetch_pexels_video(scene_id, sub_index, keywords, duration, target_aspect, output_dir)
@@ -244,16 +194,44 @@ class VisualsEngine:
                 if vid:
                     return vid
 
-        # 3. Fallback: Procedural Card / Visual
-        dest = output_dir / f"scene_{scene_id}_{sub_index}_card.png"
-        self._generate_kinetic_card(scene_text, "text_card", dest, target_aspect)
+        # 2b. Relatable Curated Niche Assets with Strict Anti-Duplication
+        asset_rules = [
+            (["sugar", "sweet", "chini", "meetha", "glucose", "danger"], "sugar_cubes_danger.jpg"),
+            (["pure water", "lemon water", "hydration", "fresh water"], "pure_water_glass_morning.jpg"),
+            (["water", "paani", "mineral", "glass", "sip"], "healthy_morning_water.jpg"),
+            (["brain", "dopamine", "synapse", "focus", "mind", "dimag", "mental"], "brain_focus_dopamine.jpg"),
+            (["food", "diet", "protein", "egg", "nutrition", "plate", "meal", "eating", "clean"], "clean_nutrition_plate.jpg"),
+            (["run", "runner", "running", "jog", "cardio", "stamina", "trail", "active", "sunrise"], "athletic_runner_sunrise.jpg"),
+            (["sleep", "neend", "insomnia", "bed", "rest", "night", "dark room"], "peaceful_sleep_bedroom.jpg"),
+            (["gym", "workout", "lifting", "training", "weights", "exercise", "abs", "crunches"], "gym_workout_action.jpg"),
+        ]
+        all_kw_str = " ".join(keywords).lower() + " " + scene_text.lower()
+        for triggers, filename in asset_rules:
+            if any(t in all_kw_str for t in triggers):
+                candidate = Path(f"assets/fitness/{filename}")
+                if candidate.exists() and str(candidate) not in self.used_clip_ids_in_run:
+                    self.used_clip_ids_in_run.add(str(candidate))
+                    return VisualSubClip(
+                        scene_id=scene_id,
+                        sub_index=sub_index,
+                        file_path=candidate,
+                        visual_type="image",
+                        duration=duration,
+                        source=f"curated_{candidate.stem}",
+                        keywords=keywords,
+                    )
+
+        # 3. Kinetic Stat Card or Text Card (High-contrast obsidian neon graphics)
+        card_type = "stat_card" if visual_type == "stat_card" else "text_card"
+        dest = output_dir / f"scene_{scene_id}_{sub_index}_{card_type}.png"
+        self._generate_kinetic_card(scene_text, card_type, dest, target_aspect)
         return VisualSubClip(
             scene_id=scene_id,
             sub_index=sub_index,
             file_path=dest,
-            visual_type="text_card",
+            visual_type=card_type,
             duration=duration,
-            source="fallback_card",
+            source="kinetic_card",
             keywords=keywords,
         )
 
@@ -267,37 +245,46 @@ class VisualsEngine:
         target_aspect: str,
         output_dir: Path,
     ) -> Optional[VisualSubClip]:
-        """Fetches a photorealistic AI image via Pollinations AI Flux with disk caching."""
+        """Fetches a high-resolution, sentence-matched AI visual via Pollinations AI Flux with caching."""
         try:
-            import urllib.request
-            import urllib.parse
-
             width = 1080 if target_aspect == "9:16" else 1920
             height = 1920 if target_aspect == "9:16" else 1080
 
-            kw = keywords[0] if keywords else "fitness health lifestyle"
-            prompt = f"{kw}, high resolution, cinematic lighting, photorealistic 8k, vibrant colors, dramatic contrast"
-            cache_hash = hashlib.md5(f"{prompt}_{target_aspect}".encode()).hexdigest()
+            # Select specific keyword variant for this sub-clip
+            kw_idx = (sub_i - 1) % len(keywords) if keywords else 0
+            kw = keywords[kw_idx] if keywords else "fitness health"
+
+            # Build a rich, photorealistic vertical image prompt
+            prompt = f"{kw}, {self.config.channel.niche} concept, vertical 9:16 composition, cinematic lighting, photorealistic 8k, vibrant colors, sharp focus, detailed atmosphere"
+            cache_hash = hashlib.md5(f"{prompt}_{target_aspect}_{sub_i}".encode()).hexdigest()
             cache_file = self.cache_dir / f"ai_{cache_hash}.jpg"
 
-            if cache_file.exists() and cache_file.stat().st_size > 15000:
-                dest = output_dir / f"scene_{scene_id}_{sub_i}_ai.jpg"
-                shutil.copyfile(cache_file, dest)
-                return VisualSubClip(scene_id, sub_i, dest, "image", duration, "pollinations_ai_cached", keywords)
+            dest = output_dir / f"scene_{scene_id}_{sub_i}_ai.jpg"
 
+            # Check cache
+            if cache_file.exists() and cache_file.stat().st_size > 15000:
+                if str(cache_file) not in self.used_clip_ids_in_run:
+                    shutil.copyfile(cache_file, dest)
+                    self.used_clip_ids_in_run.add(str(cache_file))
+                    return VisualSubClip(scene_id, sub_i, dest, "image", duration, "pollinations_ai_cached", keywords)
+
+            # Online fetch
             encoded_prompt = urllib.parse.quote(prompt)
-            url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width={width}&height={height}&nologo=true&model=flux"
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
-            with urllib.request.urlopen(req, timeout=12) as response:
+            seed = (scene_id * 1337 + sub_i * 883) % 999999
+            url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width={width}&height={height}&nologo=true&model=flux&seed={seed}"
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"})
+            with urllib.request.urlopen(req, timeout=14) as response:
                 img_data = response.read()
                 if len(img_data) > 15000:
                     with open(cache_file, "wb") as f:
                         f.write(img_data)
-                    dest = output_dir / f"scene_{scene_id}_{sub_i}_ai.jpg"
                     shutil.copyfile(cache_file, dest)
+                    self.used_clip_ids_in_run.add(str(cache_file))
+                    print(f"  [AI Visual] Successfully generated: {kw} (Size: {len(img_data)} bytes)")
                     return VisualSubClip(scene_id, sub_i, dest, "image", duration, "pollinations_ai", keywords)
-        except Exception:
-            pass  # Offline or timed out -> gracefully falls back to local assets
+        except Exception as e:
+            # When offline, gracefully falls back to kinetic card / asset
+            print(f"  [AI Visual Notice] Could not fetch '{kw}': {e}. Falling back to animated kinetic card.")
         return None
 
     def _fetch_pexels_video(

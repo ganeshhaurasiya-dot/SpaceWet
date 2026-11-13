@@ -344,12 +344,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       </div>
 
       <div class="form-group">
-        <label>AI Voiceover</label>
+        <label>AI Voiceover (Indian Audience Neural Voices)</label>
         <select id="voiceSelect">
-          <option value="hi-IN-MadhurNeural" selected>Madhur (Indian Male - Energetic & Expressive)</option>
+          <option value="hi-IN-MadhurNeural" selected>Madhur (Indian Male - Energetic, Viral Shorts)</option>
           <option value="hi-IN-SwaraNeural">Swara (Indian Female - Clear & Conversational)</option>
-          <option value="en-IN-PrabhatNeural">Prabhat (Indian Male - Fluent English)</option>
-          <option value="en-IN-NeerjaNeural">Neerja (Indian Female - Fluent English)</option>
+          <option value="en-IN-NeerjaExpressiveNeural">Neerja Expressive (Indian Female - Expressive & Natural)</option>
+          <option value="en-IN-PrabhatNeural">Prabhat (Indian Male - Fluent English-Hindi)</option>
+          <option value="en-IN-NeerjaNeural">Neerja (Indian Female - Storyteller)</option>
           <option value="en-US-ChristopherNeural">Christopher (US Male - Deep)</option>
         </select>
       </div>

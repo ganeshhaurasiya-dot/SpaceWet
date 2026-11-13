@@ -26,11 +26,22 @@ on:
       language:
         description: 'Language of narration'
         required: true
-        default: 'hi'
+        default: 'hinglish'
         type: choice
         options:
+          - hinglish
           - hi
           - en
+      voice:
+        description: 'AI Voiceover (Indian audience-friendly voices)'
+        required: true
+        default: 'madhur'
+        type: choice
+        options:
+          - madhur
+          - swara
+          - prabhat
+          - neerja
       privacy:
         description: 'YouTube privacy status'
         required: true
@@ -41,7 +52,7 @@ on:
           - unlisted
           - private
 
-jobs:
+    jobs:
   generate_and_upload:
     runs-on: ubuntu-latest
     permissions:
@@ -81,15 +92,16 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
           NICHE="${{ github.event.inputs.niche || 'fitness' }}"
-          LANG="${{ github.event.inputs.language || 'hi' }}"
+          LANG="${{ github.event.inputs.language || 'hinglish' }}"
+          VOICE="${{ github.event.inputs.voice || 'madhur' }}"
           CUSTOM_TOPIC="${{ github.event.inputs.topic || '' }}"
 
           if [ -n "$CUSTOM_TOPIC" ]; then
-            echo "Running with custom topic: $CUSTOM_TOPIC ($LANG)"
-            python main.py --topic "$CUSTOM_TOPIC" --niche "$NICHE" --language "$LANG" --format shorts --upload
+            echo "Running with custom topic: $CUSTOM_TOPIC ($LANG, $VOICE)"
+            python main.py --topic "$CUSTOM_TOPIC" --niche "$NICHE" --language "$LANG" --voice "$VOICE" --format shorts --upload
           else
-            echo "Running in autonomous mode (--auto) for niche: $NICHE ($LANG)"
-            python main.py --auto --niche "$NICHE" --language "$LANG" --format shorts --upload
+            echo "Running in autonomous mode (--auto) for niche: $NICHE ($LANG, $VOICE)"
+            python main.py --auto --niche "$NICHE" --language "$LANG" --voice "$VOICE" --format shorts --upload
           fi
 
       - name: Commit Updated Topic History
