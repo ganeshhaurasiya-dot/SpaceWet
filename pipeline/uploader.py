@@ -35,6 +35,11 @@ class YouTubeUploader:
         self.token_file = token_file or (base_dir / "data" / "youtube_token.json")
 
     def is_configured(self) -> bool:
+        is_ci = bool(os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"))
+        if is_ci:
+            return YOUTUBE_API_AVAILABLE and (
+                bool(os.environ.get("YOUTUBE_TOKEN_JSON")) or self.token_file.exists()
+            )
         return YOUTUBE_API_AVAILABLE and (
             bool(os.environ.get("YOUTUBE_TOKEN_JSON"))
             or self.token_file.exists()
@@ -94,6 +99,12 @@ class YouTubeUploader:
                     except Exception:
                         pass
                 elif self.secrets_file.exists():
+                    is_ci = bool(os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"))
+                    if is_ci:
+                        print("[Upload] Running in GitHub Actions / CI (headless environment).")
+                        print("[Upload] Cannot launch browser for OAuth. Missing valid YOUTUBE_TOKEN_JSON secret.")
+                        print("[Upload] Video generated successfully, but automatic YouTube upload skipped.")
+                        return None
                     print("[Upload] Initiating browser OAuth flow...")
                     flow = InstalledAppFlow.from_client_secrets_file(str(self.secrets_file), SCOPES)
                     creds = flow.run_local_server(port=0)
