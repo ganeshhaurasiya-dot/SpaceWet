@@ -140,7 +140,12 @@ class TopicGenerator:
         return winner, fresh_candidates
 
     def _generate_with_llm(self, niche: str) -> List[TopicCandidate]:
-        prompt = f"""You are an elite YouTube strategist. Generate 10 specific, viral topic candidates for a faceless YouTube channel in the '{niche}' niche.
+        lang = getattr(self.config.channel, "language", "en")
+        lang_note = ""
+        if lang == "hinglish":
+            lang_note = "\n5. Write all topics in natural, viral ROMAN HINGLISH (Hindi + English mix in Roman Latin alphabet, e.g. 'Subah Khali Pet Coffee Peena Band Karo Boss', '14 Din Tak Sugar Chhodne Se Kya Hoga')."
+
+        prompt = f"""You are an elite YouTube strategist. Generate 10 specific, viral topic candidates for a faceless YouTube Shorts channel in the '{niche}' niche.
 
 CRITICAL RULES:
 1. Prefer specific angles over broad topics ("Why Venus spins backwards" beats "Facts about Venus").
@@ -151,7 +156,7 @@ CRITICAL RULES:
    - Secret ("The classified room inside...")
    - "What happens if" ("What happens if you never sleep for 72 hours...")
 3. Score each 1-10 on: curiosity, novelty, visual_potential, niche_fit.
-4. Calculate total_score = curiosity + novelty + visual_potential + niche_fit (max 40).
+4. Calculate total_score = curiosity + novelty + visual_potential + niche_fit (max 40).{lang_note}
 
 Return ONLY a valid JSON array of 10 objects matching:
 [
@@ -290,7 +295,26 @@ Return ONLY a valid JSON array of 10 objects matching:
             ],
         }
 
-        niche_list = SEED_ANGLES.get(niche, SEED_ANGLES["finance"])
+        HINGLISH_FITNESS_ANGLES = [
+            {"topic": "Subah Uthte Hi Paani Peene Ke 3 Magical Fayde", "formula": "number_list", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Metabolic hydration surge"},
+            {"topic": "Subah Khali Pet Coffee Peena Band Karo Boss", "formula": "secret", "cur": 10, "nov": 9, "vis": 8, "fit": 10, "angle": "Cortisol blunting and afternoon crash"},
+            {"topic": "14 Din Tak Sugar Band Karne Se Sharir Me Kya Hoga", "formula": "what_happens_if", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Insulin sensitivity and dopamine recalibration"},
+            {"topic": "Pet Ki Ziddi Charbi Pighlane Ka No-Cardio Secret Rule", "formula": "secret", "cur": 10, "nov": 8, "vis": 9, "fit": 10, "angle": "Caloric deficit and 7 PM fasting rule"},
+            {"topic": "Daily 4 Eggs Khane Se Kya Body Me Cholesterol Badhta Hai", "formula": "question", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Dietary vs blood serum cholesterol myths"},
+            {"topic": "Raat Ko 2 Minute Me Gehri Neend Paane Ka Military Hack", "formula": "secret", "cur": 9, "nov": 8, "vis": 8, "fit": 10, "angle": "4-7-8 parasympathetic de-escalation"},
+            {"topic": "Creatine Lene Ka Sahi Samay Aur Sabse Bada Myth", "formula": "question", "cur": 9, "nov": 8, "vis": 9, "fit": 10, "angle": "Cellular ATP saturation and hydration"},
+            {"topic": "3 Warning Signs Ki Aapki Body Fat Nahi Muscle Burn Kar Rahi Hai", "formula": "number_list", "cur": 9, "nov": 8, "vis": 9, "fit": 10, "angle": "Catabolic breakdown and gluconeogenesis"},
+            {"topic": "Khana Khane Ke Turant Baad Paani Peene Se Kya Hota Hai", "formula": "what_happens_if", "cur": 10, "nov": 8, "vis": 8, "fit": 10, "angle": "Gastric enzyme dilution physics"},
+            {"topic": "Gym Me Heavy Squats Lagane Se Testosterone Kaise Badhta Hai", "formula": "question", "cur": 9, "nov": 8, "vis": 9, "fit": 10, "angle": "Central nervous system hormonal spike"},
+            {"topic": "3 Desi Foods Jo Pet Ki Charbi Mom Ki Tarah Pighlate Hain", "formula": "number_list", "cur": 10, "nov": 9, "vis": 8, "fit": 10, "angle": "Thermogenic spices and gut microbiome"},
+            {"topic": "Intermittent Fasting Me 90 Percent Log Ye Badi Galti Karte Hain", "formula": "contradiction", "cur": 10, "nov": 8, "vis": 9, "fit": 10, "angle": "Electrolyte depletion and cortisol spike"},
+        ]
+
+        lang = getattr(self.config.channel, "language", "en")
+        if lang == "hinglish" and niche in ["fitness", "health", "diet"]:
+            niche_list = HINGLISH_FITNESS_ANGLES
+        else:
+            niche_list = SEED_ANGLES.get(niche, SEED_ANGLES["finance"])
         candidates = []
         for item in niche_list:
             total = item["cur"] + item["nov"] + item["vis"] + item["fit"]

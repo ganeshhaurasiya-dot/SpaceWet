@@ -126,12 +126,12 @@ class VoiceoverEngine:
         if lower_v in self.VOICE_ALIASES:
             return self.VOICE_ALIASES[lower_v]
 
-        # Hinglish or Hindi default
+        # Hinglish or Hindi default (Female voice: Swara)
         if lang in ["hinglish", "hi"] or any("\u0900" <= c <= "\u097f" for c in text):
             if not raw_v or "en-US" in raw_v:
-                return "hi-IN-MadhurNeural"
+                return "hi-IN-SwaraNeural"
 
-        return raw_v or "hi-IN-MadhurNeural"
+        return raw_v or "hi-IN-SwaraNeural"
 
     async def _synthesize_edge_tts(self, scene_id: int, text: str, output_path: Path, speed_rate: str) -> SceneAudio:
         import edge_tts

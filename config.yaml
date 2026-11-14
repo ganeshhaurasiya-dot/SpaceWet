@@ -26,9 +26,9 @@ audio:
   pause_between_scenes_sec: 0.15 # 0.15s natural pause
   tts:
     engine: "edge-tts"           # edge-tts | piper | gtts
-    voice: "hi-IN-MadhurNeural"  # hi-IN-MadhurNeural (Male) | hi-IN-SwaraNeural (Female) | en-IN-PrabhatNeural | en-IN-NeerjaNeural
-    speed_shorts: "1.10"         # Skill 3: 1.05-1.15x for Shorts
-    speed_long: "1.00"           # Skill 3: 1.0x for long form
+    voice: "hi-IN-SwaraNeural"   # hi-IN-SwaraNeural (Female - Default) | en-IN-NeerjaExpressiveNeural | hi-IN-MadhurNeural (Male)
+    speed_shorts: "1.08"         # 1.08x for natural, energetic Shorts pacing
+    speed_long: "1.00"           # 1.0x for long form
 
 captions:
   font_family: "Impact"

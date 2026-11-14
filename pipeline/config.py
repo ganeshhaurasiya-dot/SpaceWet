@@ -49,7 +49,7 @@ class AudioConfig:
     fade_out_sec: float = 2.0
     pause_between_scenes_sec: float = 0.15
     tts_engine: str = "edge-tts"
-    tts_voice: str = "hi-IN-MadhurNeural" # Default Indian energetic voice
+    tts_voice: str = "hi-IN-SwaraNeural" # Default Indian female conversational voice
     tts_speed_shorts: str = "1.08"
     tts_speed_long: str = "1.00"
     tts_pitch: str = "+0Hz"

@@ -85,8 +85,8 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--voice",
         type=str,
-        default="hi-IN-MadhurNeural",
-        help="Edge-TTS neural voice or alias (madhur/male, swara/female, prabhat, neerja).",
+        default="hi-IN-SwaraNeural",
+        help="Edge-TTS neural voice or alias (swara/female, madhur/male, prabhat, neerja).",
     )
     parser.add_argument(
         "--ui",
@@ -340,14 +340,14 @@ def main() -> int:
         cfg.channel.format = args.format
     if args.language:
         cfg.channel.language = args.language
-        # Language-specific default neural voices
+        # Language-specific default neural voices (Default female: Swara)
         lang_voices = {
-            "hinglish": "hi-IN-MadhurNeural",
-            "hi": "hi-IN-MadhurNeural",
-            "es": "es-ES-AlvaroNeural",
-            "fr": "fr-FR-HenriNeural",
-            "de": "de-DE-ConradNeural",
-            "en": "en-US-ChristopherNeural",
+            "hinglish": "hi-IN-SwaraNeural",
+            "hi": "hi-IN-SwaraNeural",
+            "es": "es-ES-ElviraNeural",
+            "fr": "fr-FR-DeniseNeural",
+            "de": "de-DE-KatjaNeural",
+            "en": "en-US-JennyNeural",
         }
         if not args.voice and args.language in lang_voices:
             cfg.sound.tts_voice = lang_voices[args.language]

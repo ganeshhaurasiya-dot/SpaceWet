@@ -74,9 +74,9 @@ This file is the single source of truth for the autonomous video generation syst
 
 **Goal:** Expressive, energetic Indian voiceover synchronized with the visual narrative.
 
-- **Default Male Voice:** `hi-IN-MadhurNeural` (energetic, clear Hindi-English pronunciation, natural cadence).
-- **Default Female Voice:** `hi-IN-SwaraNeural` (expressive, warm, conversational Indian female voice).
-- **English-Indian Fallbacks:** `en-IN-PrabhatNeural` (male), `en-IN-NeerjaNeural` (female).
+- **Default Female Voice:** `hi-IN-SwaraNeural` (expressive, warm, conversational Indian female voice — Default).
+- **Alternative Male Voice:** `hi-IN-MadhurNeural` (energetic, clear Hindi-English pronunciation).
+- **English-Indian Voices:** `en-IN-NeerjaExpressiveNeural` (expressive female), `en-IN-PrabhatNeural` (male).
 - **Pacing:** Speed rate **1.08x–1.10x** for fast, high-retention Shorts pacing.
 - **Pauses:** 0.15s natural pauses between scenes to keep flow tight without abrupt cutoffs.
 - **Loudness Normalization:** Processed via FFmpeg `loudnorm` filter to **-16 LUFS** (true peak -1.5 dB).
@@ -163,6 +163,6 @@ audio:
   pause_between_scenes_sec: 0.15
   tts:
     engine: "edge-tts"
-    voice: "hi-IN-MadhurNeural" # hi-IN-MadhurNeural (Male) | hi-IN-SwaraNeural (Female)
+    voice: "hi-IN-SwaraNeural"  # Default Indian Female voice (Swara)
     speed_shorts: "1.08"
 ```

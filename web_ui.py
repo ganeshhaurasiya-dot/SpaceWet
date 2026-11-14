@@ -672,7 +672,7 @@ async def handle_generate_script(request: web.Request) -> web.Response:
     topic = data.get("topic", "Subah Uthte Hi Paani Peene Ke 3 Fayde")
     niche = data.get("niche", "fitness")
     language = data.get("language", "hinglish")
-    voice = data.get("voice", "hi-IN-MadhurNeural")
+    voice = data.get("voice", "hi-IN-SwaraNeural")
 
     cfg = AppConfig.load()
     cfg.channel.niche = niche
@@ -690,7 +690,7 @@ async def handle_render_video(request: web.Request) -> web.Response:
     topic = data.get("topic")
     niche = data.get("niche", "fitness")
     language = data.get("language", "hinglish")
-    voice = data.get("voice", "hi-IN-MadhurNeural")
+    voice = data.get("voice", "hi-IN-SwaraNeural")
     custom_script = data.get("script")
 
     # Start background task

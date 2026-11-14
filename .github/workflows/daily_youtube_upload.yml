@@ -35,13 +35,13 @@ on:
       voice:
         description: 'AI Voiceover (Indian audience-friendly voices)'
         required: true
-        default: 'madhur'
+        default: 'swara'
         type: choice
         options:
-          - madhur
           - swara
-          - prabhat
+          - madhur
           - neerja
+          - prabhat
       privacy:
         description: 'YouTube privacy status'
         required: true
@@ -93,7 +93,7 @@ on:
         run: |
           NICHE="${{ github.event.inputs.niche || 'fitness' }}"
           LANG="${{ github.event.inputs.language || 'hinglish' }}"
-          VOICE="${{ github.event.inputs.voice || 'madhur' }}"
+          VOICE="${{ github.event.inputs.voice || 'swara' }}"
           CUSTOM_TOPIC="${{ github.event.inputs.topic || '' }}"
 
           if [ -n "$CUSTOM_TOPIC" ]; then
