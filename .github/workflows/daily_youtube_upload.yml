@@ -1,8 +1,13 @@
 name: Daily YouTube Shorts Automation
 
-on:
+'on':
   schedule:
-    # Runs every day at 14:00 UTC (9:00 AM EST / 7:30 PM IST)
+    # Runs 3 times a day at peak YouTube Shorts engagement windows:
+    # 1. Morning Routine Slot: 03:00 UTC (8:30 AM IST)
+    - cron: '0 3 * * *'
+    # 2. Lunch Break Slot:     08:00 UTC (1:30 PM IST)
+    - cron: '0 8 * * *'
+    # 3. Evening Prime Slot:   14:00 UTC (7:30 PM IST)
     - cron: '0 14 * * *'
   workflow_dispatch:
     inputs:

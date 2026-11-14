@@ -19,8 +19,8 @@ Built using **ONLY free models, free APIs, and open-source tools**. No paid subs
      - `Dr. Julian`: Astrophysicist / science & space researcher.
      - `Analyst David`: Wall Street financial analyst.
 
-2. **Automated Daily YouTube Uploads via GitHub Actions**:
-   - Runs automatically on a daily cron schedule (`0 14 * * *` — 2:00 PM UTC / 9:00 AM EST).
+2. **Automated YouTube Uploads via GitHub Actions (3x Daily)**:
+   - Runs automatically 3 times every day at peak viewing hours (`0 3 * * *`, `0 8 * * *`, `0 14 * * *` — 8:30 AM, 1:30 PM, and 7:30 PM IST).
    - Autonomous topic selection: scores 10 fresh ideas, checks `data/history.json` to prevent duplicates, and picks the highest-scoring topic.
    - Synthesizes neural voiceover, animates the presenter, mixes ducked audio, renders word-level captions, and uploads directly to YouTube via Data API v3.
    - Automatically commits updated `data/history.json` back to your repo so it **never repeats a topic**.
