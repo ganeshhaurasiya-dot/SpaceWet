@@ -27,8 +27,8 @@ audio:
   tts:
     engine: "edge-tts"           # edge-tts | piper | gtts
     voice: "hi-IN-SwaraNeural"   # hi-IN-SwaraNeural (Female - Default) | en-IN-NeerjaExpressiveNeural | hi-IN-MadhurNeural (Male)
-    speed_shorts: "1.08"         # 1.08x for natural, energetic Shorts pacing
-    speed_long: "1.00"           # 1.0x for long form
+    speed_shorts: "+18%"         # Snappy, energetic Shorts pacing (+18% / 1.18x)
+    speed_long: "+0%"           # 1.0x for long form
 
 captions:
   font_family: "Impact"

@@ -52,6 +52,27 @@ class VoiceoverEngine:
         except Exception:
             return "ffmpeg"
 
+    def _resolve_speed(self, format_type: str = "shorts") -> str:
+        is_short = format_type.lower() == "shorts"
+        configured = (
+            getattr(self.config.audio, "tts_speed_shorts", "+18%")
+            if is_short
+            else getattr(self.config.audio, "tts_speed_long", "+0%")
+        )
+        if not configured:
+            return "+18%" if is_short else "+0%"
+
+        s = str(configured).strip()
+        if "%" in s:
+            return s if s.startswith(("+", "-")) else f"+{s}"
+
+        try:
+            val = float(s)
+            pct = int(round((val - 1.0) * 100))
+            return f"+{pct}%" if pct >= 0 else f"{pct}%"
+        except ValueError:
+            return "+18%" if is_short else "+0%"
+
     def generate_scene_voiceovers(
         self,
         scenes: List[Any],
@@ -60,13 +81,12 @@ class VoiceoverEngine:
     ) -> List[SceneAudio]:
         """
         Generates, trims, and LUFS-normalizes audio for each scene.
-        Speed: 1.10x for Shorts, 1.0x for Long Form.
+        Speed: +18% (1.18x) for Shorts, +0% (1.0x) for Long Form.
         """
         output_dir.mkdir(parents=True, exist_ok=True)
         results: List[SceneAudio] = []
 
-        is_short = format_type.lower() == "shorts"
-        speed_rate = "+10%" if is_short else "+0%"  # 1.10x for Shorts
+        speed_rate = self._resolve_speed(format_type)
 
         for scene in scenes:
             scene_id = scene.id if hasattr(scene, "id") else getattr(scene, "scene_id", 1)

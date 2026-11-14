@@ -89,6 +89,12 @@ def parse_arguments() -> argparse.Namespace:
         help="Edge-TTS neural voice or alias (swara/female, madhur/male, prabhat, neerja).",
     )
     parser.add_argument(
+        "--speed",
+        type=str,
+        default=None,
+        help="Speech speed rate (e.g. '+18%', '+20%', '1.18'). Defaults to '+18%' for Shorts.",
+    )
+    parser.add_argument(
         "--ui",
         action="store_true",
         help="Launch the interactive Web Studio UI on localhost:8080.",
@@ -361,6 +367,8 @@ def main() -> int:
             "neerja": "en-IN-NeerjaNeural",
         }
         cfg.sound.tts_voice = voice_map.get(args.voice.lower(), args.voice)
+    if args.speed:
+        cfg.audio.tts_speed_shorts = args.speed
     if args.output_dir:
         cfg.paths.output_dir = Path(args.output_dir)
 
