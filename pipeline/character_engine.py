@@ -130,13 +130,14 @@ class CharacterPresenter:
         background_broll: Optional[Path] = None,
     ) -> Path:
         """
-        Renders an audio-reactive MP4 video of the character presenting.
+        Renders a cinematic, audio-reactive MP4 video of the presenter.
+        Uses smooth Ken Burns push-in, voice-reactive micro-emphasis pulses,
+        natural breathing sway, and a studio HUD badge with animated audio waveform equalizer.
+        Zero facial cutting or artificial warping.
         """
         badge_name = badge_name or self.profile["name"]
         badge_role = badge_role or self.profile["role"]
         accent_color = self.profile.get("accent_color", (255, 120, 30))
-        mouth_ratio = self.profile.get("mouth_ratio", 0.422)
-        eye_ratio = self.profile.get("eye_ratio", 0.355)
 
         dest_video_path.parent.mkdir(parents=True, exist_ok=True)
         envelope = self._extract_audio_envelope(audio_path, fps=fps)
@@ -150,15 +151,10 @@ class CharacterPresenter:
         else:
             envelope = envelope[:total_frames]
 
-        # Prepare base portrait resized to target dimensions
-        portrait_resized = self._prepare_portrait(width, height)
-        bw, bh = portrait_resized.size
-
-        # Calibration landmarks relative to target aspect ratio
-        mouth_x_center = int(width * 0.505)
-        mouth_y = int(height * mouth_ratio)
-        mouth_half_w = int(width * 0.08)
-        chin_y = int(height * (mouth_ratio + 0.068))
+        # Prepare base portrait slightly oversampled for smooth camera moves
+        oversample_w = int(width * 1.08)
+        oversample_h = int(height * 1.08)
+        base_portrait = self._prepare_portrait(oversample_w, oversample_h)
 
         # Optional background broll image if in PIP or split layout
         bg_img = None
@@ -181,65 +177,30 @@ class CharacterPresenter:
         font_badge_sub = self._get_font(22)
 
         for f in range(total_frames):
-            env_val = float(envelope[f])
-            delta_y = int(env_val * 16)  # Jaw opening up to 16px
-
-            # Micro movements: breathing (sine wave) + speech tilt
             t_sec = f / fps
-            breath_offset = int(math.sin(t_sec * 2.2) * 3.0)
+            env_val = float(envelope[f])
 
-            # Eye blink every ~100 frames for 3 frames
-            is_blinking = (f % 110) in [0, 1, 2]
+            # 1. Camera Movement: Slow cinematic push-in (Ken Burns) + energy punch on spoken emphasis
+            progress = f / max(1, total_frames - 1)
+            base_zoom = 1.0 + (progress * 0.035)
+            speech_punch = env_val * 0.015  # Subtle, energetic punch on loud words
+            current_zoom = base_zoom + speech_punch
 
-            # Construct presenter frame
-            frame = portrait_resized.copy()
+            # 2. Organic breathing & subtle head drift
+            breath_y = math.sin(t_sec * 2.2) * 4.0
+            sway_x = math.sin(t_sec * 1.6) * 3.0
 
-            # 1. Mouth opening / talking animation
-            if delta_y > 2:
-                jaw_crop = portrait_resized.crop(
-                    (
-                        mouth_x_center - mouth_half_w - 25,
-                        mouth_y,
-                        mouth_x_center + mouth_half_w + 25,
-                        chin_y + 40,
-                    )
-                )
+            cw = int(width / current_zoom)
+            ch = int(height / current_zoom)
+            cx = (oversample_w // 2) + int(sway_x)
+            cy = (oversample_h // 2) + int(breath_y)
+            cl = max(0, min(oversample_w - cw, cx - cw // 2))
+            ct = max(0, min(oversample_h - ch, cy - ch // 2))
 
-                cavity = Image.new("RGBA", (mouth_half_w * 2, delta_y + 6), (22, 6, 8, 255))
-                cdraw = ImageDraw.Draw(cavity)
-                if delta_y > 5:
-                    cdraw.rectangle([mouth_half_w - 30, 0, mouth_half_w + 30, 4], fill=(235, 235, 240, 230))
-                if delta_y > 9:
-                    cdraw.ellipse(
-                        [mouth_half_w - 22, delta_y - 4, mouth_half_w + 22, delta_y + 8],
-                        fill=(170, 50, 60, 240),
-                    )
+            cropped = base_portrait.crop((cl, ct, cl + cw, ct + ch))
+            frame = cropped.resize((width, height), Image.Resampling.BILINEAR)
 
-                frame.paste(cavity, (mouth_x_center - mouth_half_w, mouth_y + 2), cavity)
-
-                mask = Image.new("L", jaw_crop.size, 255)
-                mdraw = ImageDraw.Draw(mask)
-                for my in range(8):
-                    alpha = int((my / 8.0) * 255)
-                    mdraw.line([(0, my), (jaw_crop.width, my)], fill=alpha)
-
-                frame.paste(
-                    jaw_crop,
-                    (mouth_x_center - mouth_half_w - 25, mouth_y + delta_y),
-                    mask,
-                )
-
-            # 2. Eye blink overlay
-            if is_blinking:
-                self._draw_eye_blink(frame, width, height, eye_ratio)
-
-            # 3. Apply subtle breathing translation
-            if breath_offset != 0:
-                frame_shifted = Image.new("RGB", (width, height), (10, 10, 15))
-                frame_shifted.paste(frame, (0, breath_offset))
-                frame = frame_shifted
-
-            # 4. Composite based on layout
+            # 3. Composite based on layout
             if layout == "pip" and bg_img:
                 composite = self._composite_pip(frame, bg_img, width, height, accent_color)
             elif layout == "split" and bg_img:
@@ -255,6 +216,8 @@ class CharacterPresenter:
                     width,
                     height,
                     accent_color,
+                    env_val=env_val,
+                    t_sec=t_sec,
                 )
 
             writer.append_data(np.array(composite))
@@ -276,17 +239,6 @@ class CharacterPresenter:
         top = (new_h - target_h) // 2
         return scaled.crop((left, top, left + target_w, top + target_h))
 
-    def _draw_eye_blink(self, img: Image.Image, w: int, h: int, eye_ratio: float = 0.355) -> None:
-        """Draws realistic closed eyelids over the eyes during blink frames."""
-        draw = ImageDraw.Draw(img)
-        eye_y = int(h * eye_ratio)
-        left_eye = (int(w * 0.44), eye_y)
-        right_eye = (int(w * 0.57), eye_y)
-        eye_w = int(w * 0.045)
-        lid_color = (85, 60, 52)
-        draw.arc([left_eye[0] - eye_w, left_eye[1] - 4, left_eye[0] + eye_w, left_eye[1] + 6], start=10, end=170, fill=lid_color, width=4)
-        draw.arc([right_eye[0] - eye_w, right_eye[1] - 4, right_eye[0] + eye_w, right_eye[1] + 6], start=10, end=170, fill=lid_color, width=4)
-
     def _draw_presenter_badge(
         self,
         img: Image.Image,
@@ -297,11 +249,13 @@ class CharacterPresenter:
         w: int,
         h: int,
         accent_color: Tuple[int, int, int] = (255, 120, 30),
+        env_val: float = 0.0,
+        t_sec: float = 0.0,
     ) -> None:
-        """Draws a floating glassmorphic presenter badge in the upper-left safe zone."""
+        """Draws a floating glassmorphic presenter badge with a live animated audio equalizer in the upper safe zone."""
         margin_x = int(w * 0.06)
         margin_y = int(h * 0.08)
-        badge_w = int(w * 0.58)
+        badge_w = int(w * 0.64)
         badge_h = int(h * 0.065)
 
         # Glassmorphic pill
@@ -309,24 +263,41 @@ class CharacterPresenter:
         odraw = ImageDraw.Draw(overlay)
         odraw.rounded_rectangle(
             [margin_x, margin_y, margin_x + badge_w, margin_y + badge_h],
-            radius=20,
-            fill=(10, 15, 25, 205),
+            radius=18,
+            fill=(10, 15, 25, 215),
             outline=accent_color + (220,),
             width=2,
         )
         img.paste(overlay, (0, 0), overlay)
 
-        # Badge text
+        # Badge text & LIVE indicator
         draw = ImageDraw.Draw(img)
-        # Neon dot
-        dot_r = 7
-        dot_x = margin_x + 24
+        pulse = 0.5 + 0.5 * math.sin(t_sec * 6.0)
+        dot_r = 6
+        dot_x = margin_x + 22
         dot_y = margin_y + badge_h // 2
-        draw.ellipse([dot_x - dot_r, dot_y - dot_r, dot_x + dot_r, dot_y + dot_r], fill=(0, 255, 140))
+        dot_col = (0, int(200 + 55 * pulse), int(100 + 40 * pulse))
+        draw.ellipse([dot_x - dot_r, dot_y - dot_r, dot_x + dot_r, dot_y + dot_r], fill=dot_col)
 
-        text_x = dot_x + 20
-        draw.text((text_x, margin_y + 12), name.upper(), font=font_name, fill=(255, 255, 255))
-        draw.text((text_x, margin_y + 50), role.upper(), font=font_role, fill=(255, 180, 50))
+        text_x = dot_x + 18
+        draw.text((text_x, margin_y + 10), name.upper(), font=font_name, fill=(255, 255, 255))
+        draw.text((text_x, margin_y + 44), role.upper(), font=font_role, fill=(255, 185, 70))
+
+        # Animated 5-bar neon equalizer waveform reacting to audio speech envelope
+        eq_x = margin_x + badge_w - 75
+        eq_y_center = margin_y + badge_h // 2
+        bar_w = 4
+        gap = 5
+        multipliers = [0.75, 1.1, 1.35, 1.0, 0.65]
+        for idx, m in enumerate(multipliers):
+            bar_h = int(5 + max(0.05, env_val) * 26 * m * (0.8 + 0.4 * math.sin(t_sec * 12.0 + idx)))
+            bar_h = min(bar_h, badge_h - 16)
+            bx = eq_x + idx * (bar_w + gap)
+            draw.rounded_rectangle(
+                [bx, eq_y_center - bar_h // 2, bx + bar_w, eq_y_center + bar_h // 2],
+                radius=2,
+                fill=accent_color,
+            )
 
     def _composite_pip(self, char_frame: Image.Image, bg_img: Image.Image, w: int, h: int, accent_color: Tuple[int, int, int] = (255, 140, 20)) -> Image.Image:
         """Composites character in an illuminated circular PIP frame over background B-roll."""

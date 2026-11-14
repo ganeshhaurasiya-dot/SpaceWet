@@ -151,8 +151,10 @@ class VisualsEngine:
             if coach_img.exists():
                 dest_vid = output_dir / f"scene_{scene_id}_{sub_index}_presenter.mp4"
                 try:
-                    presenter = CharacterPresenter(coach_img)
-                    badge_name = "COACH MAYA" if "maya" in coach_img.name.lower() else "COACH MARCUS"
+                    avatar_key = "maya" if "maya" in coach_img.name.lower() else "marcus"
+                    presenter = CharacterPresenter(coach_img, avatar_key=avatar_key)
+                    badge_name = "COACH MAYA" if avatar_key == "maya" else "COACH MARCUS"
+                    badge_role = "Elite Fitness & Mobility" if avatar_key == "maya" else "Functional Health Coach"
                     presenter.render_talking_clip(
                         audio_path=audio_path,
                         dest_video_path=dest_vid,
@@ -162,7 +164,7 @@ class VisualsEngine:
                         fps=self.config.video.fps,
                         layout="full",
                         badge_name=badge_name,
-                        badge_role="Functional Health Coach",
+                        badge_role=badge_role,
                     )
                     self.used_clip_ids_in_run.add(f"presenter_{scene_id}_{sub_index}")
                     return VisualSubClip(
