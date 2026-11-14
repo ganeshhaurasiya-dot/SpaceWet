@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import shutil
 import subprocess
 import wave
@@ -102,26 +103,103 @@ class VoiceoverEngine:
             actual_duration = self.get_audio_duration(norm_audio)
             scene_audio.audio_path = norm_audio
             scene_audio.duration_sec = actual_duration
+            scene_audio.word_timestamps = self._approximate_word_timestamps(text, actual_duration)
 
             results.append(scene_audio)
 
         return results
 
+    @staticmethod
+    def clean_speech_for_tts(text: str, lang: str = "hinglish") -> str:
+        """
+        Cleans and phonetically normalizes text for smooth, stutter-free Edge-TTS delivery:
+        - Strips markdown asterisks, hashes, brackets, quotes.
+        - Removes all emojis that cause Edge-TTS to stall or mispronounce metadata.
+        - Phonetically expands numbers, percentages, units, and symbols.
+        - Cleans hyphens and punctuation into natural speaking pauses.
+        """
+        if not text:
+            return ""
+
+        s = text.strip()
+
+        # 1. Remove emojis that cause neural TTS hesitation or metadata reading
+        emoji_pattern = re.compile(
+            "["
+            "\U0001F600-\U0001F64F"
+            "\U0001F300-\U0001F5FF"
+            "\U0001F680-\U0001F6FF"
+            "\U0001F1E0-\U0001F1FF"
+            "\U00002702-\U000027B0"
+            "\U000024C2-\U0001F251"
+            "\U0001F900-\U0001F9FF"
+            "\U0001FA70-\U0001FAFF"
+            "\u2600-\u26FF"
+            "\u2700-\u27BF"
+            "]+",
+            flags=re.UNICODE,
+        )
+        s = emoji_pattern.sub(" ", s)
+
+        # 2. Strip Markdown & structural characters
+        s = re.sub(r"[*_#~`\\\[\]()]", " ", s)
+        s = s.replace('"', " ").replace("'", " ")
+        s = s.replace("—", ", ").replace("--", ", ").replace("...", ", ")
+
+        # 3. Phonetic expansion of math and logic symbols
+        is_hindi = lang in ["hinglish", "hi"]
+        s = re.sub(r"(\d+)\s*%", r"\1 percent", s)
+        s = s.replace("%", " percent ")
+        s = s.replace("&", " and ")
+        s = s.replace("+", " plus ")
+        s = re.sub(r"\bvs\.?\b", "versus", s, flags=re.IGNORECASE)
+
+        # 4. Units & decimal numbers expansion for natural speech rhythm
+        if is_hindi:
+            s = re.sub(r"(\d+)\s*(?:kg|kgs)\b", r"\1 kilo", s, flags=re.IGNORECASE)
+            s = re.sub(r"(\d+)\s*(?:gm|gms|g)\b", r"\1 gram", s, flags=re.IGNORECASE)
+            s = re.sub(r"(\d+)\s*(?:min|mins)\b", r"\1 minute", s, flags=re.IGNORECASE)
+            s = re.sub(r"(\d+)\s*(?:sec|secs)\b", r"\1 second", s, flags=re.IGNORECASE)
+            s = re.sub(r"(\d+)\s*(?:hr|hrs)\b", r"\1 ghante", s, flags=re.IGNORECASE)
+            s = re.sub(r"\b1\.5\b", "dedh", s)
+            s = re.sub(r"\b2\.5\b", "dhai", s)
+            s = re.sub(r"\b0\.5\b", "aadha", s)
+        else:
+            s = re.sub(r"(\d+)\s*(?:kg|kgs)\b", r"\1 kilograms", s, flags=re.IGNORECASE)
+            s = re.sub(r"(\d+)\s*(?:gm|gms|g)\b", r"\1 grams", s, flags=re.IGNORECASE)
+            s = re.sub(r"(\d+)\s*(?:min|mins)\b", r"\1 minutes", s, flags=re.IGNORECASE)
+            s = re.sub(r"(\d+)\s*(?:sec|secs)\b", r"\1 seconds", s, flags=re.IGNORECASE)
+            s = re.sub(r"(\d+)\s*(?:hr|hrs)\b", r"\1 hours", s, flags=re.IGNORECASE)
+            s = re.sub(r"\b1\.5\b", "one point five", s)
+
+        # 5. Clean hyphenated words
+        s = re.sub(r"(\w+)-(\w+)", r"\1 \2", s)
+
+        # 6. Normalize punctuation
+        s = re.sub(r"!+", "!", s)
+        s = re.sub(r"\?+", "?", s)
+        s = re.sub(r",+", ",", s)
+        s = re.sub(r"\s+", " ", s).strip()
+        return s
+
     def _synthesize_scene(self, scene_id: int, text: str, output_path: Path, speed_rate: str) -> SceneAudio:
+        lang = getattr(self.config.channel, "language", "hinglish")
+        clean_text = self.clean_speech_for_tts(text, lang)
+
         # 1. Edge-TTS (Default Neural)
         try:
-            return asyncio.run(self._synthesize_edge_tts(scene_id, text, output_path, speed_rate))
+            return asyncio.run(self._synthesize_edge_tts(scene_id, clean_text, output_path, speed_rate))
         except Exception as e:
             print(f"[Voiceover] Edge-TTS error scene {scene_id} ({e}). Trying gTTS...")
 
         # 2. gTTS fallback
         try:
-            return self._synthesize_gtts(scene_id, text, output_path)
+            return self._synthesize_gtts(scene_id, clean_text, output_path)
         except Exception as e:
             print(f"[Voiceover] gTTS fallback error ({e}). Trying system fallback...")
 
         # 3. Local system fallback (macOS say / procedural)
-        return self._synthesize_local_fallback(scene_id, text, output_path)
+        return self._synthesize_local_fallback(scene_id, clean_text, output_path)
 
     VOICE_ALIASES = {
         "male": "hi-IN-MadhurNeural",

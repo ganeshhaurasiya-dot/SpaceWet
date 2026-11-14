@@ -119,11 +119,31 @@ class YouTubeUploader:
 
             youtube = build("youtube", "v3", credentials=creds)
 
+            # View-boosting optimization for YouTube Shorts algorithm:
+            # 1. Guarantee #Shorts tag in title so YouTube immediately puts it into the Shorts shelf
+            optimized_title = title.strip()
+            if "#shorts" not in optimized_title.lower():
+                optimized_title = f"{optimized_title} #Shorts"
+            optimized_title = optimized_title[:100]
+
+            # 2. Add pinned engagement CTA in description to maximize comment velocity
+            enhanced_desc = description.strip()
+            if "COMMENT" not in enhanced_desc.upper():
+                enhanced_desc += (
+                    "\n\n👇 COMMENT BELOW: Aapka sabse bada fitness goal kya hai? (Fat Loss ya Muscle Gain?)"
+                    "\n🔥 Subscribe for daily verified health & fitness secrets!"
+                )
+            if "#Shorts" not in enhanced_desc:
+                enhanced_desc += "\n\n#Shorts #FitnessHacks #HealthTips #WeightLoss #DietHacks #HinglishFitness"
+
+            # 3. High-traffic search tags
+            optimized_tags = list(dict.fromkeys(tags + ["Shorts", "fitness", "health", "fatloss", "weightloss", "diet", "hindi"]))[:30]
+
             body = {
                 "snippet": {
-                    "title": title[:100],
-                    "description": description[:5000],
-                    "tags": tags[:30],
+                    "title": optimized_title,
+                    "description": enhanced_desc[:5000],
+                    "tags": optimized_tags,
                     "categoryId": category_id,
                 },
                 "status": {

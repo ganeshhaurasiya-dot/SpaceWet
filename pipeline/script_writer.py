@@ -206,62 +206,66 @@ Return ONLY a valid JSON object matching this exact schema:
             return curated
 
         # ── Dynamic Topic Synthesizer ───────────────────────────────────
-        # Extract core subject terms from the topic
-        stopwords = {"the", "a", "an", "why", "how", "what", "is", "of", "and", "in", "to", "for", "that", "this", "inside", "recorded", "completely", "actually", "ke", "ka", "ki", "me", "se"}
-        words = [w.strip("?,.:;\"'") for w in clean_topic.split() if w.lower() not in stopwords]
-        subject_term = " ".join(words[:3]) if words else clean_topic
+        # Extract core subject terms from the topic cleanly for natural speech
+        stopwords = {
+            "the", "a", "an", "why", "how", "what", "is", "of", "and", "in", "to", "for", "that",
+            "this", "inside", "recorded", "completely", "actually", "ke", "ka", "ki", "me", "se",
+            "ko", "jo", "hain", "kya", "kyun", "kaise", "hoga", "karo", "karein", "boss", "3", "4", "5", "10", "14"
+        }
+        words = [w.strip("?,.:;\"'!") for w in clean_topic.split() if w.lower() not in stopwords]
+        subject_term = " ".join(words[:2]) if words else "fitness habit"
         core_kw = words[0] if words else niche
 
         if lang == "hinglish":
             scenes = [
                 SceneItem(
                     id=1,
-                    narration=f"Subah uthte hi {clean_topic} ke baare me ye secret jaan lo boss, 90 percent log ye galti roz kar rahe hain!",
-                    visual_keywords=[f"{subject_term} coach presenter", f"{core_kw} shock dramatic", "indian fitness advice"],
+                    narration=f"Agar aap bhi fitness me real results chahte ho boss, to ye golden rule aaj hi jaan lo!",
+                    visual_keywords=[f"{subject_term} coach presenter", f"{core_kw} dramatic fitness", "indian fitness advice"],
                     visual_type="character_presenter",
                     mood="tense",
-                    emphasis_words=["secret", "galti", "boss"],
+                    emphasis_words=["golden rule", "boss", "results"],
                     est_duration_sec=7.0,
                 ),
                 SceneItem(
                     id=2,
-                    narration=f"Jab aap {clean_topic} ko galat tarike se follow karte ho, to body ka energy level crash ho jata hai aur metabolism slow pad jata hai.",
+                    narration=f"90 percent log {subject_term} ko galat tarike se follow karte hain, jisse daily energy crash hoti hai aur fat loss slow pad jata hai.",
                     visual_keywords=[f"{subject_term} metabolic slowdown", f"{core_kw} scientific graph", "body energy crash"],
                     visual_type="stat_card",
                     mood="mysterious",
-                    emphasis_words=["galat tarike", "metabolism"],
-                    est_duration_sec=8.0,
+                    emphasis_words=["galat tarike", "fat loss"],
+                    est_duration_sec=7.5,
                 ),
                 SceneItem(
                     id=3,
-                    narration=f"Medical science ke mutabiq, {subject_term} ko sahi tarike se use karne par body cells instant repair aur recovery mode me aate hain.",
+                    narration=f"Medical science ke mutabiq, sahi timing par isko follow karne se body metabolism turant 20 percent boost ho jata hai.",
                     visual_keywords=[f"{subject_term} microscopic cell active", f"{core_kw} cellular repair", "healthy organs working"],
                     visual_type="image",
                     mood="exciting",
-                    emphasis_words=["medical science", "instant repair"],
-                    est_duration_sec=8.0,
+                    emphasis_words=["medical science", "metabolism boost"],
+                    est_duration_sec=7.5,
                 ),
                 SceneItem(
                     id=4,
-                    narration=f"Iska golden rule bohot simple hai: consistent timing follow karo aur daily hydration ke saath isko apni lifestyle habit banao.",
+                    narration=f"Iska simple rule hai: daily routine me hydration maintain karo aur meal ke saath consistent discipline rakho.",
                     visual_keywords=[f"{subject_term} daily routine calendar", f"{core_kw} discipline workout", "healthy lifestyle habits"],
                     visual_type="text_card",
                     mood="exciting",
-                    emphasis_words=["golden rule", "lifestyle habit"],
+                    emphasis_words=["hydration", "discipline"],
                     est_duration_sec=7.5,
                 ),
                 SceneItem(
                     id=5,
-                    narration=f"Sirf ek week me aapki daily energy double hogi, focus improve hoga aur body endurance noticeably enhance ho jayegi.",
+                    narration=f"Sirf do week me aapki daily energy double hogi, digestion improve hoga aur stamina noticeably badhega.",
                     visual_keywords=[f"{subject_term} high energy athletic", f"{core_kw} running stamina", "smiling active fitness"],
                     visual_type="character_presenter",
                     mood="exciting",
-                    emphasis_words=["daily energy", "focus", "endurance"],
+                    emphasis_words=["energy double", "stamina"],
                     est_duration_sec=7.5,
                 ),
                 SceneItem(
                     id=6,
-                    narration=f"Kya aap {clean_topic} ko try karoge? Abhi comment me batao aur daily fitness facts ke liye follow karo!",
+                    narration=f"Aapka target weight loss hai ya muscle gain? Niche comment me batao aur daily verified tips ke liye follow karo!",
                     visual_keywords=[f"{subject_term} coach thumbs up", f"{core_kw} subscribe follow motivation", "gym motivation coach"],
                     visual_type="video",
                     mood="exciting",
@@ -683,6 +687,71 @@ Return ONLY a valid JSON object matching this exact schema:
                     description="Daily eggs khane se kya cholesterol badhta hai? जानिए eggs aur heart health ka complete medical truth.\n\n#Shorts #hinglish #eggs #protein #cholesterol #fitness #diet #health",
                     tags=["hinglish", "eggs", "protein", "cholesterol", "fitness", "diet", "shorts", "bodybuilding", "heart health"],
                     thumbnail_text="DAILY EGGS KA SACH",
+                )
+
+            if any(w in lower_t for w in ["desi food", "desi foods", "desi drink", "mom ki tarah"]):
+                return ScriptV2(
+                    title="3 Desi Foods Jo Pet Ki Charbi Pighlate Hain",
+                    hook="Agar aapko lagta hai ki belly fat sirf costly supplements se kam hota hai boss, to ye 3 desi superfoods dekh lo!",
+                    scenes=[
+                        SceneItem(
+                            id=1,
+                            narration="Agar aapko lagta hai ki belly fat sirf costly supplements se kam hota hai boss, to ye 3 desi superfoods dekh lo!",
+                            visual_keywords=["fitness coach athletic presenter", "indian kitchen herbs spices", "pure glass herbal water"],
+                            visual_type="character_presenter",
+                            mood="tense",
+                            emphasis_words=["belly fat", "3 desi superfoods", "boss"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=2,
+                            narration="Number one hai Jeera Paani: Raat ko ek chammach jeera bhigo kar subah ubaal kar piyo. Ye digestive enzymes ko trigger karke metabolism 20 percent fast karta hai.",
+                            visual_keywords=["cumin seeds jeera water glass", "boiling herbal water saucepan", "metabolism fire digestion"],
+                            visual_type="stat_card",
+                            mood="mysterious",
+                            emphasis_words=["jeera paani", "metabolism 20 percent"],
+                            est_duration_sec=8.5,
+                        ),
+                        SceneItem(
+                            id=3,
+                            narration="Number two hai Dalchini yaani Cinnamon: Isme cinnamaldehyde hota hai jo insulin spike ko control karke body me fat storage ko block karta hai.",
+                            visual_keywords=["cinnamon sticks dalchini spice", "healthy insulin curve graph", "clean nutrition plate"],
+                            visual_type="image",
+                            mood="exciting",
+                            emphasis_words=["dalchini", "fat storage block"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=4,
+                            narration="Number three hai Adrak aur Nimbu ka Ras: Ginger thermogenic effect create karta hai jo internal body heat badhakar resting calories burn karta hai.",
+                            visual_keywords=["fresh ginger lemon water splash", "lemon slice glass morning", "thermogenic fat burning"],
+                            visual_type="text_card",
+                            mood="exciting",
+                            emphasis_words=["adrak nimbu", "thermogenic effect"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=5,
+                            narration="In 3 desi drinks ko daily alternate karke piyo, sirf do week me aapka waist size visibly shrink hoga aur bloat gayab!",
+                            visual_keywords=["fitness coach smiling lean physique", "athletic waist tape measure", "vibrant healthy active runner"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["waist shrink", "bloat gayab"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=6,
+                            narration="Aap inme se konsa try karne wale ho? Niche comment me batao aur daily desi fitness secrets ke liye follow karo!",
+                            visual_keywords=["coach thumbs up camera gym", "fitness motivation high energy", "follow subscribe notification"],
+                            visual_type="video",
+                            mood="exciting",
+                            emphasis_words=["comment", "follow karo"],
+                            est_duration_sec=7.0,
+                        ),
+                    ],
+                    description="Pet ki ziddi charbi pighlane ke 3 desi superfoods: Jeera paani, Dalchini aur Adrak Nimbu ka scientific formula.\n\n👇 COMMENT: Aap subah sabse pehle kya peete ho?\n\n#Shorts #hinglish #bellyfat #fatloss #desifood #fitness #diet #weightloss",
+                    tags=["hinglish", "belly fat", "fat loss", "weight loss", "desi foods", "jeera water", "fitness", "shorts", "diet"],
+                    thumbnail_text="3 DESI FOODS CHARBI GAYAB",
                 )
 
             if any(w in lower_t for w in ["fat loss", "weight loss", "belly fat", "charbi", "vajan"]):

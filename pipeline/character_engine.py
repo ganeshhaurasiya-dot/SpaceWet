@@ -37,7 +37,7 @@ AVATAR_PROFILES = {
         "file": "coach_maya.jpg",
         "name": "COACH MAYA",
         "role": "Elite Fitness & Mobility",
-        "mouth_ratio": 0.358,
+        "mouth_ratio": 0.372,
         "eye_ratio": 0.295,
         "accent_color": (255, 60, 120),
     },
@@ -138,6 +138,8 @@ class CharacterPresenter:
         badge_name = badge_name or self.profile["name"]
         badge_role = badge_role or self.profile["role"]
         accent_color = self.profile.get("accent_color", (255, 120, 30))
+        mouth_ratio = self.profile.get("mouth_ratio", 0.372)
+        eye_ratio = self.profile.get("eye_ratio", 0.295)
 
         dest_video_path.parent.mkdir(parents=True, exist_ok=True)
         envelope = self._extract_audio_envelope(audio_path, fps=fps)
@@ -186,8 +188,9 @@ class CharacterPresenter:
             speech_punch = env_val * 0.015  # Subtle, energetic punch on loud words
             current_zoom = base_zoom + speech_punch
 
-            # 2. Organic breathing & subtle head drift
-            breath_y = math.sin(t_sec * 2.2) * 4.0
+            # 2. Organic breathing & speech nodding
+            speech_nod = int(env_val * 2.2)
+            breath_y = math.sin(t_sec * 2.2) * 4.0 + speech_nod
             sway_x = math.sin(t_sec * 1.6) * 3.0
 
             cw = int(width / current_zoom)
@@ -200,7 +203,17 @@ class CharacterPresenter:
             cropped = base_portrait.crop((cl, ct, cl + cw, ct + ch))
             frame = cropped.resize((width, height), Image.Resampling.BILINEAR)
 
-            # 3. Composite based on layout
+            # 3. Realistic Audio-Reactive Lip Movement (Elastic Soft Morph)
+            frame_arr = np.array(frame, dtype=np.float32)
+            frame_arr = self._morph_lips(frame_arr, env_val, t_sec, width, height, mouth_ratio)
+            frame = Image.fromarray(frame_arr.astype(np.uint8))
+
+            # 4. Natural Soft Eye Blink (every ~105 frames for 3 frames)
+            is_blinking = (f % 105) in [0, 1, 2]
+            if is_blinking:
+                self._draw_soft_eye_blink(frame, width, height, eye_ratio)
+
+            # 5. Composite based on layout
             if layout == "pip" and bg_img:
                 composite = self._composite_pip(frame, bg_img, width, height, accent_color)
             elif layout == "split" and bg_img:
@@ -238,6 +251,79 @@ class CharacterPresenter:
         left = (new_w - target_w) // 2
         top = (new_h - target_h) // 2
         return scaled.crop((left, top, left + target_w, top + target_h))
+
+    def _morph_lips(
+        self,
+        arr: np.ndarray,
+        env_val: float,
+        t_sec: float,
+        w: int,
+        h: int,
+        mouth_ratio: float = 0.372,
+    ) -> np.ndarray:
+        """
+        Applies smooth elastic displacement to animate realistic lip movement.
+        Uses quadratic distance falloff so surrounding facial skin and jaw stay 100% attached.
+        Zero seams, zero rectangular cuts, zero face tearing.
+        """
+        syllable_mod = 0.65 + 0.35 * math.sin(t_sec * 24.0)
+        opening = float(env_val) * 7.5 * max(0.0, syllable_mod)
+        if opening < 0.6:
+            return arr
+
+        mx = int(w * 0.505)
+        my = int(h * mouth_ratio)
+        rx = int(w * 0.075)
+        ry = int(h * 0.035)
+
+        h_arr, w_arr, _ = arr.shape
+        ymin = max(0, my - ry)
+        ymax = min(h_arr, my + ry * 2)
+        xmin = max(0, mx - rx)
+        xmax = min(w_arr, mx + rx)
+
+        y_idx, x_idx = np.meshgrid(np.arange(ymin, ymax), np.arange(xmin, xmax), indexing="ij")
+        dx = (x_idx - mx) / float(rx)
+        dy = (y_idx - my) / float(ry)
+        r2 = dx**2 + dy**2
+
+        # Smooth falloff mask: 1 at inner center, 0 at outer boundary
+        mask = np.clip(1.0 - r2, 0.0, 1.0)
+        weight = mask * np.clip(dy * 1.5, 0.0, 1.0)
+        disp_y = weight * opening
+
+        sy = np.clip(y_idx - disp_y, 0, h_arr - 1)
+        sx = x_idx.astype(int)
+        y0 = np.floor(sy).astype(int)
+        y1 = np.clip(y0 + 1, 0, h_arr - 1)
+        wy = (sy - y0)[..., None]
+
+        warped = arr[y0, sx] * (1.0 - wy) + arr[y1, sx] * wy
+
+        # Soft inner mouth shadow / cavity color inside parting lips
+        inner_mask = np.clip(1.0 - (dx**2 / 0.35 + (dy - 0.2)**2 / 0.08), 0.0, 1.0) ** 2
+        aperture_alpha = (opening / 10.0) * inner_mask[..., None] * 0.70
+        cavity_color = np.array([55, 15, 20], dtype=np.float32)
+
+        patch = warped * (1.0 - aperture_alpha) + cavity_color * aperture_alpha
+        out = arr.copy()
+        out[ymin:ymax, xmin:xmax] = patch
+        return out
+
+    def _draw_soft_eye_blink(self, img: Image.Image, w: int, h: int, eye_ratio: float = 0.295) -> None:
+        """Draws realistic soft eyelids during blink frames with feathered skin blend."""
+        overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(overlay)
+        eye_y = int(h * eye_ratio)
+        left_eye = (int(w * 0.44), eye_y)
+        right_eye = (int(w * 0.57), eye_y)
+        ew = int(w * 0.045)
+        eh = int(h * 0.012)
+        lid_color = (130, 85, 75, 220)
+        draw.ellipse([left_eye[0] - ew, left_eye[1] - eh, left_eye[0] + ew, left_eye[1] + eh], fill=lid_color)
+        draw.ellipse([right_eye[0] - ew, right_eye[1] - eh, right_eye[0] + ew, right_eye[1] + eh], fill=lid_color)
+        overlay = overlay.filter(ImageFilter.GaussianBlur(radius=2))
+        img.paste(overlay, (0, 0), overlay)
 
     def _draw_presenter_badge(
         self,
