@@ -91,7 +91,7 @@ class VoiceoverEngine:
 
         for scene in scenes:
             scene_id = scene.id if hasattr(scene, "id") else getattr(scene, "scene_id", 1)
-            text = scene.narration.strip()
+            text = (getattr(scene, "spoken_text", None) or scene.narration or "").strip()
             raw_audio = output_dir / f"raw_scene_{scene_id}.mp3"
             norm_audio = output_dir / f"scene_{scene_id}.wav"
 
@@ -180,6 +180,15 @@ class VoiceoverEngine:
         s = re.sub(r"\?+", "?", s)
         s = re.sub(r",+", ",", s)
         s = re.sub(r"\s+", " ", s).strip()
+
+        # 7. Convert Roman Hindi words to authentic Devanagari for native Hindi pronunciation
+        if is_hindi:
+            try:
+                from pipeline.phonetics import to_devanagari_phonetic
+                s = to_devanagari_phonetic(s)
+            except Exception as e:
+                print(f"[Phonetics] Warning applying Devanagari phonetic mapping: {e}")
+
         return s
 
     def _synthesize_scene(self, scene_id: int, text: str, output_path: Path, speed_rate: str) -> SceneAudio:

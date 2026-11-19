@@ -24,6 +24,7 @@ from pipeline.llm_provider import LLMManager
 class SceneItem(BaseModel):
     id: int = Field(..., description="Sequential scene index starting at 1")
     narration: str = Field(..., description="Spoken narration text (max 15 words per sentence, max 2 sentences)")
+    spoken_text: Optional[str] = Field(default=None, description="Optional phonetic Devanagari text for native TTS pronunciation")
     visual_keywords: List[str] = Field(..., description="3 search keyword variants for stock/visual retrieval")
     visual_type: str = Field(..., description="video | image | ai_image | text_card | stat_card")
     mood: str = Field(..., description="tense | calm | exciting | mysterious")
