@@ -114,10 +114,17 @@ jobs:
 
           UPLOAD_FLAG=""
           if [ -n "$YOUTUBE_TOKEN_JSON" ]; then
-            echo "YOUTUBE_TOKEN_JSON secret detected. YouTube upload enabled."
+            echo "=========================================================="
+            echo "✓ YOUTUBE_TOKEN_JSON secret detected. YouTube upload enabled."
+            echo "=========================================================="
             UPLOAD_FLAG="--upload"
           else
-            echo "YOUTUBE_TOKEN_JSON secret not configured. Video will be generated and saved as workflow artifact."
+            echo "=========================================================="
+            echo "⚠ WARNING: YOUTUBE_TOKEN_JSON secret is NOT set in GitHub!"
+            echo "Video will be generated and saved as workflow artifact, but NOT uploaded."
+            echo "To enable automatic upload, add secret 'YOUTUBE_TOKEN_JSON' in:"
+            echo "GitHub Repo -> Settings -> Secrets and variables -> Actions"
+            echo "=========================================================="
           fi
 
           if [ -n "$CUSTOM_TOPIC" ]; then

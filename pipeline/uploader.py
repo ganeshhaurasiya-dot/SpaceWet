@@ -91,13 +91,23 @@ class YouTubeUploader:
             if not creds or not creds.valid:
                 if creds and creds.expired and creds.refresh_token:
                     print("[Upload] Refreshing expired OAuth2 credentials...")
-                    creds.refresh(Request())
                     try:
-                        self.token_file.parent.mkdir(parents=True, exist_ok=True)
-                        with open(self.token_file, "w") as token:
-                            token.write(creds.to_json())
-                    except Exception:
-                        pass
+                        creds.refresh(Request())
+                        try:
+                            self.token_file.parent.mkdir(parents=True, exist_ok=True)
+                            with open(self.token_file, "w") as token:
+                                token.write(creds.to_json())
+                        except Exception:
+                            pass
+                    except Exception as re_err:
+                        print(f"\n[Upload] ❌ Authentication Refresh Error: {re_err}")
+                        if "invalid_grant" in str(re_err):
+                            print("[Upload] Cause: Token was revoked or expired by Google (Testing OAuth apps expire every 7 days).")
+                            print("[Upload] Permanent fix:")
+                            print("  1. In Google Cloud Console -> 'OAuth consent screen' -> click 'PUBLISH APP' (sets app to production mode).")
+                            print("  2. Locally run: python scripts/authenticate_youtube.py")
+                            print("  3. Update GitHub Secret 'YOUTUBE_TOKEN_JSON' with the fresh token JSON.")
+                        return None
                 elif self.secrets_file.exists():
                     is_ci = bool(os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"))
                     if is_ci:
