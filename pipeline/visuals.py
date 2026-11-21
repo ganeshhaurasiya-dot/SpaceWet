@@ -237,6 +237,20 @@ class VisualsEngine:
             keywords=keywords,
         )
 
+    def _sanitize_visual_query(self, query: str) -> str:
+        """Strips explicit/revealing keywords to ensure family-safe YouTube compliance."""
+        replacements = [
+            (r"\b(abs|abdominal|six-pack|six pack)\b", "core athletic fitness"),
+            (r"\b(belly|tummy)\b", "waistline"),
+            (r"\b(bikini|swimsuit|underwear|lingerie|bra|sports bra)\b", "athletic sports t-shirt"),
+            (r"\b(shirtless|bare chest|bare torso|nude|naked|cleavage)\b", "athletic gym workout t-shirt"),
+            (r"\b(sexy|hot|erotic|sensual)\b", "athletic energetic"),
+        ]
+        cleaned = query
+        for pattern, rep in replacements:
+            cleaned = re.sub(pattern, rep, cleaned, flags=re.IGNORECASE)
+        return cleaned.strip()
+
     def _fetch_ai_image(
         self,
         scene_id: int,
@@ -247,20 +261,60 @@ class VisualsEngine:
         target_aspect: str,
         output_dir: Path,
     ) -> Optional[VisualSubClip]:
-        """Fetches a high-resolution, sentence-matched AI visual via Pollinations AI Flux with caching."""
+        """Fetches a high-resolution, family-safe, sentence-matched AI visual via Pollinations AI Flux with caching."""
         try:
             width = 1080 if target_aspect == "9:16" else 1920
             height = 1920 if target_aspect == "9:16" else 1080
 
-            # Select specific keyword variant for this sub-clip
+            # Select and sanitize keyword variant for this sub-clip
             kw_idx = (sub_i - 1) % len(keywords) if keywords else 0
-            kw = keywords[kw_idx] if keywords else "fitness health"
+            raw_kw = keywords[kw_idx] if keywords else "fitness health"
+            kw = self._sanitize_visual_query(raw_kw)
 
-            # Build a rich, photorealistic vertical image prompt
-            prompt = f"{kw}, {self.config.channel.niche} concept, vertical 9:16 composition, cinematic lighting, photorealistic 8k, vibrant colors, sharp focus, detailed atmosphere"
+            # Check if visual depicts a person / workout / athlete
+            human_indicators = [
+                "coach", "athlete", "model", "trainer", "person", "man", "woman", "human",
+                "running", "runner", "lifting", "workout", "gym", "squat", "stretching",
+                "pushup", "exercise", "body", "active", "fitness", "eyes", "face", "smiling"
+            ]
+            is_human_scene = any(ind in kw.lower() or ind in scene_text.lower() for ind in human_indicators)
+
+            # Alternate between male and female athletic models in clean, modest sportswear
+            is_female = (scene_id + sub_i) % 2 == 0
+            if is_female:
+                gender_desc = (
+                    "professional Indian female fitness athlete, wearing high-neck athletic workout t-shirt "
+                    "and full-length sports joggers"
+                )
+            else:
+                gender_desc = (
+                    "professional Indian male fitness athlete, wearing athletic gym workout t-shirt "
+                    "and training track pants"
+                )
+
+            modesty_guardrails = (
+                "fully clothed in modern athletic sportswear, clean gym aesthetic, family friendly, "
+                "strictly compliant with YouTube community guidelines, professional sports studio lighting"
+            )
+
+            if is_human_scene:
+                prompt = (
+                    f"{kw}, {gender_desc}, {modesty_guardrails}, vertical 9:16 composition, "
+                    f"photorealistic 8k, sharp focus, vibrant colors, cinematic studio lighting"
+                )
+            else:
+                prompt = (
+                    f"{kw}, {self.config.channel.niche} concept, clean studio setup, family friendly, "
+                    f"vertical 9:16 composition, photorealistic 8k, sharp focus, cinematic lighting"
+                )
+
+            negative_prompt = (
+                "nsfw, nude, naked, revealing, cleavage, bikini, underwear, shirtless, bare chest, bare torso, "
+                "erotic, suggestive, sexy, belly exposure, low cut, transparent clothes, distorted body, bad anatomy, vulgar, offensive"
+            )
+
             cache_hash = hashlib.md5(f"{prompt}_{target_aspect}_{sub_i}".encode()).hexdigest()
             cache_file = self.cache_dir / f"ai_{cache_hash}.jpg"
-
             dest = output_dir / f"scene_{scene_id}_{sub_i}_ai.jpg"
 
             # Check cache
@@ -272,8 +326,12 @@ class VisualsEngine:
 
             # Online fetch
             encoded_prompt = urllib.parse.quote(prompt)
+            encoded_neg = urllib.parse.quote(negative_prompt)
             seed = (scene_id * 1337 + sub_i * 883) % 999999
-            url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width={width}&height={height}&nologo=true&model=flux&seed={seed}"
+            url = (
+                f"https://image.pollinations.ai/prompt/{encoded_prompt}"
+                f"?width={width}&height={height}&nologo=true&model=flux&seed={seed}&negative={encoded_neg}"
+            )
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"})
             with urllib.request.urlopen(req, timeout=14) as response:
                 img_data = response.read()
@@ -282,10 +340,10 @@ class VisualsEngine:
                         f.write(img_data)
                     shutil.copyfile(cache_file, dest)
                     self.used_clip_ids_in_run.add(str(cache_file))
-                    print(f"  [AI Visual] Successfully generated: {kw} (Size: {len(img_data)} bytes)")
+                    print(f"  [AI Visual] Successfully generated safe visual: {kw} (Size: {len(img_data)} bytes)")
                     return VisualSubClip(scene_id, sub_i, dest, "image", duration, "pollinations_ai", keywords)
         except Exception as e:
-            # When offline, gracefully falls back to kinetic card / asset
+            # When offline or timeout, gracefully falls back to kinetic card / asset
             print(f"  [AI Visual Notice] Could not fetch '{kw}': {e}. Falling back to animated kinetic card.")
         return None
 
@@ -294,9 +352,11 @@ class VisualsEngine:
         duration: float, target_aspect: str, output_dir: Path,
     ) -> Optional[VisualSubClip]:
         orient = "portrait" if target_aspect == "9:16" else "landscape"
-        for kw in keywords[:3]:
+        for raw_kw in keywords[:3]:
+            kw = self._sanitize_visual_query(raw_kw)
+            search_term = f"{kw} workout"
             try:
-                url = f"https://api.pexels.com/videos/search?query={kw}&per_page=8&orientation={orient}"
+                url = f"https://api.pexels.com/videos/search?query={urllib.parse.quote(search_term)}&per_page=8&orientation={orient}"
                 res = requests.get(url, headers={"Authorization": self.config.pexels_api_key}, timeout=10)
                 if res.status_code == 200:
                     for v in res.json().get("videos", []):
@@ -319,9 +379,11 @@ class VisualsEngine:
         self, scene_id: int, sub_i: int, keywords: List[str],
         duration: float, target_aspect: str, output_dir: Path,
     ) -> Optional[VisualSubClip]:
-        for kw in keywords[:3]:
+        for raw_kw in keywords[:3]:
+            kw = self._sanitize_visual_query(raw_kw)
+            search_term = f"{kw} fitness"
             try:
-                url = f"https://pixabay.com/api/videos/?key={self.config.pixabay_api_key}&q={kw}&per_page=8"
+                url = f"https://pixabay.com/api/videos/?key={self.config.pixabay_api_key}&q={urllib.parse.quote(search_term)}&per_page=8"
                 res = requests.get(url, timeout=10)
                 if res.status_code == 200:
                     for hit in res.json().get("hits", []):

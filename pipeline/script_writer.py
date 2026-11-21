@@ -365,7 +365,7 @@ Return ONLY a valid JSON object matching this exact schema:
 
         # ── 0a. Conversational Hinglish Curated Scripts (Roman Script) ───
         if lang == "hinglish":
-            if any(w in lower_t for w in ["water", "paani", "hydration", "subah"]):
+            if any(w in lower_t for w in ["water", "paani", "hydration"]) and not any(w in lower_t for w in ["coffee", "caffeine", "jeera"]):
                 return ScriptV2(
                     title="Subah Uthte Hi Paani Peene Ke 3 Fayde",
                     hook="Subah uthte hi sabse pehle phone chhodkar ek glass paani piyo boss, kyunki aapki body pichhle 8 ghante se dehydrated hai!",
@@ -430,7 +430,7 @@ Return ONLY a valid JSON object matching this exact schema:
                     thumbnail_text="SUBAH PAANI KA SECRET",
                 )
 
-            if any(w in lower_t for w in ["coffee", "caffeine", "khali pet"]):
+            if any(w in lower_t for w in ["coffee", "caffeine"]):
                 return ScriptV2(
                     title="Subah Khali Pet Coffee Peena Band Karo",
                     hook="Subah uthte hi khali pet coffee peena band karo boss! Aap anjaane me apna metabolism crash kar rahe ho.",
