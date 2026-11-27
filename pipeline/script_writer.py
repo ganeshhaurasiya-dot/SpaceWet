@@ -176,14 +176,25 @@ Return ONLY a valid JSON object matching this exact schema:
         return json.loads(cleaned)
 
     def _post_process_script(self, script: ScriptV2, format_type: str) -> None:
-        """Enforces Skill 4: Never show the same visual_type twice in a row."""
-        types_cycle = ["video", "image", "stat_card", "video", "text_card", "image"]
+        """Enforces Skill 4: High retention visual pacing with guaranteed narrator video for Hook and CTA."""
+        types_cycle = ["video", "image", "stat_card", "image", "text_card", "video"]
+        total_scenes = len(script.scenes)
         for i, s in enumerate(script.scenes):
-            if i > 0 and s.visual_type == script.scenes[i - 1].visual_type:
-                alt = types_cycle[i % len(types_cycle)]
-                if alt == script.scenes[i - 1].visual_type:
-                    alt = "video" if alt != "video" else "image"
-                s.visual_type = alt
+            if i == 0:
+                # Scene 1 Hook: Always start with the talking narrator video
+                s.visual_type = "character_presenter"
+            elif i == total_scenes - 1:
+                # Final Scene CTA: Always close with the talking narrator video
+                s.visual_type = "character_presenter"
+            else:
+                # Body beats: Cycle between video, image, stat_card, text_card
+                if s.visual_type == "character_presenter" and i not in [0, total_scenes - 1, 4]:
+                    s.visual_type = types_cycle[i % len(types_cycle)]
+                elif i > 0 and s.visual_type == script.scenes[i - 1].visual_type:
+                    alt = types_cycle[i % len(types_cycle)]
+                    if alt == script.scenes[i - 1].visual_type:
+                        alt = "video" if alt != "video" else "image"
+                    s.visual_type = alt
 
     def _generate_offline_script(
         self,
@@ -195,7 +206,7 @@ Return ONLY a valid JSON object matching this exact schema:
         """
         Dynamic, topic-aware, Skill-2-compliant script generator.
         Extracts subject entities from the input topic and constructs a cohesive,
-        high-retention narrative rather than using a static placeholder.
+        high-retention narrative with domain-specific science and actionable coaching.
         """
         clean_topic = topic.strip().title()
         lang = getattr(self.config.channel, "language", "en")
@@ -206,74 +217,189 @@ Return ONLY a valid JSON object matching this exact schema:
             self._post_process_script(curated, format_type)
             return curated
 
-        # ── Dynamic Topic Synthesizer ───────────────────────────────────
-        # Extract core subject terms from the topic cleanly for natural speech
+        # ── Domain-Aware Dynamic Synthesizer ─────────────────────────────
         stopwords = {
             "the", "a", "an", "why", "how", "what", "is", "of", "and", "in", "to", "for", "that",
             "this", "inside", "recorded", "completely", "actually", "ke", "ka", "ki", "me", "se",
-            "ko", "jo", "hain", "kya", "kyun", "kaise", "hoga", "karo", "karein", "boss", "3", "4", "5", "10", "14"
+            "ko", "jo", "hain", "kya", "kyun", "kaise", "hoga", "karo", "karein", "boss", "3", "4", "5", "10", "14", "hai"
         }
         words = [w.strip("?,.:;\"'!") for w in clean_topic.split() if w.lower() not in stopwords]
         subject_term = " ".join(words[:2]) if words else "fitness habit"
         core_kw = words[0] if words else niche
+        t_low = clean_topic.lower()
 
         if lang == "hinglish":
-            scenes = [
-                SceneItem(
-                    id=1,
-                    narration=f"Agar aap bhi fitness me real results chahte ho boss, to ye golden rule aaj hi jaan lo!",
-                    visual_keywords=[f"{subject_term} coach presenter", f"{core_kw} dramatic fitness", "indian fitness advice"],
-                    visual_type="character_presenter",
-                    mood="tense",
-                    emphasis_words=["golden rule", "boss", "results"],
-                    est_duration_sec=7.0,
-                ),
-                SceneItem(
-                    id=2,
-                    narration=f"90 percent log {subject_term} ko galat tarike se follow karte hain, jisse daily energy crash hoti hai aur fat loss slow pad jata hai.",
-                    visual_keywords=[f"{subject_term} metabolic slowdown", f"{core_kw} scientific graph", "body energy crash"],
-                    visual_type="stat_card",
-                    mood="mysterious",
-                    emphasis_words=["galat tarike", "fat loss"],
-                    est_duration_sec=7.5,
-                ),
-                SceneItem(
-                    id=3,
-                    narration=f"Medical science ke mutabiq, sahi timing par isko follow karne se body metabolism turant 20 percent boost ho jata hai.",
-                    visual_keywords=[f"{subject_term} microscopic cell active", f"{core_kw} cellular repair", "healthy organs working"],
-                    visual_type="image",
-                    mood="exciting",
-                    emphasis_words=["medical science", "metabolism boost"],
-                    est_duration_sec=7.5,
-                ),
-                SceneItem(
-                    id=4,
-                    narration=f"Iska simple rule hai: daily routine me hydration maintain karo aur meal ke saath consistent discipline rakho.",
-                    visual_keywords=[f"{subject_term} daily routine calendar", f"{core_kw} discipline workout", "healthy lifestyle habits"],
-                    visual_type="text_card",
-                    mood="exciting",
-                    emphasis_words=["hydration", "discipline"],
-                    est_duration_sec=7.5,
-                ),
-                SceneItem(
-                    id=5,
-                    narration=f"Sirf do week me aapki daily energy double hogi, digestion improve hoga aur stamina noticeably badhega.",
-                    visual_keywords=[f"{subject_term} high energy athletic", f"{core_kw} running stamina", "smiling active fitness"],
-                    visual_type="character_presenter",
-                    mood="exciting",
-                    emphasis_words=["energy double", "stamina"],
-                    est_duration_sec=7.5,
-                ),
-                SceneItem(
-                    id=6,
-                    narration=f"Aapka target weight loss hai ya muscle gain? Niche comment me batao aur daily verified tips ke liye follow karo!",
-                    visual_keywords=[f"{subject_term} coach thumbs up", f"{core_kw} subscribe follow motivation", "gym motivation coach"],
-                    visual_type="video",
-                    mood="exciting",
-                    emphasis_words=["comment", "follow karo"],
-                    est_duration_sec=7.0,
-                ),
-            ]
+            if any(w in t_low for w in ["gym", "workout", "squat", "deadlift", "biceps", "chest", "muscle", "lifting", "heavy"]):
+                scenes = [
+                    SceneItem(
+                        id=1,
+                        narration=f"Agar aap gym me ghanto bahaate ho aur muscle growth stuck hai boss, to ye secret rule jaan lo!",
+                        visual_keywords=["muscular male athletic fitness coach presenter", f"{core_kw} heavy workout gym", "intense muscular athlete training"],
+                        visual_type="character_presenter",
+                        mood="tense",
+                        emphasis_words=["muscle growth", "boss", "secret rule"],
+                        est_duration_sec=7.2,
+                    ),
+                    SceneItem(
+                        id=2,
+                        narration=f"90 percent log progressive overload aur mechanical tension miss karte hain, jisse muscle fibers me growth trigger nahi hoti.",
+                        visual_keywords=["muscular male athlete lifting heavy weights", "muscle hypertrophy fibers cellular 3d", "gym workout bench press"],
+                        visual_type="stat_card",
+                        mood="mysterious",
+                        emphasis_words=["progressive overload", "mechanical tension"],
+                        est_duration_sec=7.8,
+                    ),
+                    SceneItem(
+                        id=3,
+                        narration=f"Clinical research prove karti hai ki har set ko 1 se 2 reps in reserve tak push karne se muscle protein synthesis 40 percent badhta hai.",
+                        visual_keywords=["muscular bodybuilder form dumbbells", "muscle growth bar chart graph", "gym training intensity"],
+                        visual_type="image",
+                        mood="exciting",
+                        emphasis_words=["research", "40 percent boost"],
+                        est_duration_sec=8.0,
+                    ),
+                    SceneItem(
+                        id=4,
+                        narration=f"Sahi form maintain karo, eccentric phase ko 3 seconds slow control karo aur daily 1.6 gram protein per kg lo.",
+                        visual_keywords=["muscular athlete slow eccentric pullups", "clean high protein nutrition plate", "athletic trainer form"],
+                        visual_type="text_card",
+                        mood="exciting",
+                        emphasis_words=["slow control", "protein per kg"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=5,
+                        narration=f"Sirf 4 week ye discipline follow karo, aapki lifts explode hongi aur muscle thickness visibly double dikhegi.",
+                        visual_keywords=["muscular male athlete flexing biceps", "athletic physique mirror transformation", "confident fitness coach"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["lifts explode", "muscle thickness"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=6,
+                        narration=f"Aapki favorite exercise kaunsi hai? Niche comment me batao aur daily verified gym hacks ke liye follow karo!",
+                        visual_keywords=["muscular male coach thumbs up camera", "gym motivation high energy", "follow subscribe alert"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["comment", "follow karo"],
+                        est_duration_sec=7.0,
+                    ),
+                ]
+            elif any(w in t_low for w in ["liver", "gut", "bloating", "digestion", "gas", "detox", "stomach"]):
+                scenes = [
+                    SceneItem(
+                        id=1,
+                        narration=f"Aapka digestive system body ka core engine hai boss, lekin 90 percent log isko roz damage kar rahe hain!",
+                        visual_keywords=["fitness coach athletic presenter", "human digestive tract 3d anatomy", "healthy stomach organs"],
+                        visual_type="character_presenter",
+                        mood="tense",
+                        emphasis_words=["digestive system", "boss", "damage"],
+                        est_duration_sec=7.2,
+                    ),
+                    SceneItem(
+                        id=2,
+                        narration=f"Processed seed oils aur late-night eating se gut microbiome me bad bacteria badhte hain, jisse chronic bloating aur fatigue hoti hai.",
+                        visual_keywords=["gut microbiome bacteria cellular microscope", "stomach bloating inflammation", "unhealthy processed snacks"],
+                        visual_type="stat_card",
+                        mood="mysterious",
+                        emphasis_words=["gut microbiome", "bloating", "fatigue"],
+                        est_duration_sec=7.8,
+                    ),
+                    SceneItem(
+                        id=3,
+                        narration=f"Medical research ke mutabiq, natural probiotics aur fiber digestive enzymes ko activate karke nutrient absorption 30 percent boost karte hain.",
+                        visual_keywords=["fresh curd probiotic bowl active", "digestion enzyme activation glow", "healthy gut biology"],
+                        visual_type="image",
+                        mood="exciting",
+                        emphasis_words=["probiotics", "absorption boost"],
+                        est_duration_sec=8.0,
+                    ),
+                    SceneItem(
+                        id=4,
+                        narration=f"Daily subah ek glass warm water piyo, meals ke saath salad include karo aur khana khane ke baad 100 kadam walk karo.",
+                        visual_keywords=["pure warm water lemon morning", "green fiber salad plate", "walking outdoor brisk park"],
+                        visual_type="text_card",
+                        mood="exciting",
+                        emphasis_words=["warm water", "100 kadam walk"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=5,
+                        narration=f"Sirf do week me stomach completely light feel karega, facial skin clear hogi aur natural energy all-day bani rahegi.",
+                        visual_keywords=["fitness coach smiling vibrant energy", "healthy glowing skin face", "athletic active person morning"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["stomach light", "skin clear", "energy"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=6,
+                        narration=f"Aapka digestion kaisa rehta hai? Niche comment me batao aur daily internal health secrets ke liye follow karo!",
+                        visual_keywords=["coach camera thumbs up gym", "fitness motivation healthy lifestyle", "follow subscribe bell"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["comment", "follow karo"],
+                        est_duration_sec=7.0,
+                    ),
+                ]
+            else:
+                scenes = [
+                    SceneItem(
+                        id=1,
+                        narration=f"Agar aap bhi fitness aur health me real results chahte ho boss, to ye scientifically verified fact aaj hi jaan lo!",
+                        visual_keywords=["fitness coach athletic presenter", f"{subject_term} dramatic athletic", "indian fitness science"],
+                        visual_type="character_presenter",
+                        mood="tense",
+                        emphasis_words=["real results", "boss", "verified fact"],
+                        est_duration_sec=7.2,
+                    ),
+                    SceneItem(
+                        id=2,
+                        narration=f"Medical science prove kar chuki hai ki {subject_term} par daily focus karne se cellular recovery aur metabolic rate turant optimize hote hain.",
+                        visual_keywords=[f"{subject_term} medical research 3d", "cellular energy mitochondria", "human biological health"],
+                        visual_type="stat_card",
+                        mood="mysterious",
+                        emphasis_words=["medical science", "cellular recovery"],
+                        est_duration_sec=7.8,
+                    ),
+                    SceneItem(
+                        id=3,
+                        narration=f"Jab aap sahi routine follow karte ho, to body me stress hormones 25 percent drop hote hain aur natural growth hormone spike hota hai.",
+                        visual_keywords=["cortisol hormone dropping graph", "growth hormone athletic surge", "healthy heart pumping"],
+                        visual_type="image",
+                        mood="exciting",
+                        emphasis_words=["stress drop", "growth hormone"],
+                        est_duration_sec=8.0,
+                    ),
+                    SceneItem(
+                        id=4,
+                        narration=f"Iska simple daily rule hai: subah ke pehle 2 ghante discipline maintain karo aur pure din hydration intact rakho.",
+                        visual_keywords=["morning discipline alarm clock", "glass pure fresh water", "daily fitness habits"],
+                        visual_type="text_card",
+                        mood="exciting",
+                        emphasis_words=["morning discipline", "hydration intact"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=5,
+                        narration=f"Sirf 14 din me aapki daily stamina double hogi, focus razor-sharp hoga aur stubborn body fat melt hone lagega.",
+                        visual_keywords=["fitness coach smiling high stamina", "athletic runner morning sunrise", "vibrant healthy lifestyle"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["stamina double", "focus sharp"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=6,
+                        narration=f"Kya aap ye 14 din ka challenge start karoge? Niche comment me batao aur daily verified fitness secrets ke liye follow karo!",
+                        visual_keywords=["coach thumbs up camera gym", "fitness motivation high energy", "follow subscribe alert"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["comment", "follow karo"],
+                        est_duration_sec=7.0,
+                    ),
+                ]
 
             thumb_words = f"{core_kw.upper()} KA SACH"[:20]
             script = ScriptV2(
@@ -818,6 +944,331 @@ Return ONLY a valid JSON object matching this exact schema:
                     description="Pet ki ziddi charbi kaise pighlayein? Caloric deficit aur 7 PM rule ka scientific explanation.\n\n#Shorts #hinglish #bellyfat #fatloss #weightloss #fitness #diet #abs",
                     tags=["hinglish", "belly fat", "fat loss", "weight loss", "charbi", "fitness", "shorts", "abs workout", "diet"],
                     thumbnail_text="BELLY FAT GAYAB",
+                )
+
+            if any(w in lower_t for w in ["liver", "detox", "cleanse"]):
+                return ScriptV2(
+                    title="Liver Ko Naturally Detox Karne Wale 3 Foods",
+                    hook="Aapka liver body ka master filter hai boss, lekin 90 percent log anjaane me fatty liver develop kar rahe hain!",
+                    scenes=[
+                        SceneItem(
+                            id=1,
+                            narration="Aapka liver body ka master filter hai boss, lekin 90 percent log anjaane me fatty liver develop kar rahe hain!",
+                            visual_keywords=["fitness coach athletic presenter", "human liver internal anatomy 3d", "healthy liver cell glow"],
+                            visual_type="character_presenter",
+                            mood="tense",
+                            emphasis_words=["master filter", "boss", "fatty liver"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=2,
+                            narration="Processed refined seed oils aur refined fructose liver me visceral fat deposit karte hain, jisse whole-body metabolism crash hota hai.",
+                            visual_keywords=["liver visceral fat accumulation medical", "fatty liver scan clinical", "toxic processed seed oils"],
+                            visual_type="stat_card",
+                            mood="mysterious",
+                            emphasis_words=["visceral fat", "metabolism crash"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=3,
+                            narration="Medical research ke mutabiq, Haldi ka Curcumin aur Beetroot ka Betaine liver enzymes ko naturally flush karke glutathione 40 percent boost karte hain.",
+                            visual_keywords=["fresh turmeric root beetroot slices", "glutathione antioxidant cellular glow", "clean blood circulation 3d"],
+                            visual_type="image",
+                            mood="exciting",
+                            emphasis_words=["curcumin", "glutathione 40 percent"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=4,
+                            narration="Daily subah ek glass warm water me aadha nimbu aur raw garlic add karo, aur evening 7 baje ke baad heavy carbs avoid karo.",
+                            visual_keywords=["glass warm water lemon garlic", "pure herbal morning clean", "healthy raw ingredients"],
+                            visual_type="text_card",
+                            mood="exciting",
+                            emphasis_words=["warm water lemon", "garlic"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=5,
+                            narration="Sirf 3 week me abdominal bloating permanently khatam hogi, skin clear glow karegi aur daily energy double hogi.",
+                            visual_keywords=["fitness coach smiling high energy", "healthy glowing skin clear face", "active vibrant runner morning"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["bloating khatam", "skin glow", "energy double"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=6,
+                            narration="Kya aapka stomach subah bloated feel hota hai? Niche comment me batao aur verified daily health secrets ke liye follow karo!",
+                            visual_keywords=["coach thumbs up camera gym", "fitness motivation healthy lifestyle", "follow subscribe alert"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["comment", "follow karo"],
+                            est_duration_sec=7.0,
+                        ),
+                    ],
+                    description="Liver ko naturally detox aur clean karne wale 3 powerful foods. Fatty liver aur sluggish metabolism ka permanent solution.\n\n#Shorts #hinglish #liverdetox #fatloss #health #fitness #cleanse",
+                    tags=["hinglish", "liver detox", "fatty liver", "health", "fitness", "shorts", "cleanse", "metabolism", "diet"],
+                    thumbnail_text="LIVER DETOX SECRET",
+                )
+
+            if any(w in lower_t for w in ["10,000", "steps", "kadam", "chalne", "brisk walk"]):
+                return ScriptV2(
+                    title="Daily 10,000 Steps Chalne Se Body Me Kya Hoga",
+                    hook="Agar aap gym nahi jaate, to sirf daily 10,000 steps chal kar dekh lo - aapki body me ye chamatkar hoga!",
+                    scenes=[
+                        SceneItem(
+                            id=1,
+                            narration="Agar aap gym nahi jaate, to sirf daily 10,000 steps chal kar dekh lo - aapki body me ye chamatkar hoga!",
+                            visual_keywords=["fitness coach athletic presenter", "athletic runner sneakers walking morning", "smartwatch pedometer 10000 steps"],
+                            visual_type="character_presenter",
+                            mood="tense",
+                            emphasis_words=["10000 steps", "chamatkar", "gym nahi jaate"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=2,
+                            narration="Continuous walking Non-Exercise Activity Thermogenesis (NEAT) ko activate karti hai, jo bina intense fatigue ke 450 extra calories burn karta hai.",
+                            visual_keywords=["calorie burning metabolic furnace 3d", "brisk walking path sunrise", "muscular male athlete brisk walk"],
+                            visual_type="stat_card",
+                            mood="mysterious",
+                            emphasis_words=["NEAT activate", "450 extra calories"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=3,
+                            narration="Cardiologists ke mutabiq, har 2000 steps par heart disease risk 15 percent drop hota hai aur blood sugar naturally stabilize hota hai.",
+                            visual_keywords=["strong healthy heart pumping 3d", "clean vascular arterial blood flow", "blood sugar glucose level normal"],
+                            visual_type="image",
+                            mood="exciting",
+                            emphasis_words=["heart disease drop", "blood sugar stable"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=4,
+                            narration="Iska simple hack hai: har meal ke baad sirf 10 minute brisk walk karo - insulin spike turant 30 percent kam ho jayega.",
+                            visual_keywords=["walking outdoor park sunny morning", "healthy insulin curve graph drop", "fit lifestyle habits"],
+                            visual_type="text_card",
+                            mood="exciting",
+                            emphasis_words=["10 minute walk", "insulin spike 30 percent"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=5,
+                            narration="Sirf 14 din me visceral belly fat melt hone lagega, leg mobility restore hogi aur raat ko gehri neend aayegi.",
+                            visual_keywords=["fitness coach smiling athletic", "lean waist tape measurement", "peaceful sleep night bed"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["belly fat melt", "gehri neend"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=6,
+                            narration="Aap daily average kitne steps chalte ho? Niche comment me batao aur daily verified fitness hacks ke liye follow karo!",
+                            visual_keywords=["coach camera thumbs up gym", "fitness motivation high energy", "follow subscribe notification"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["comment", "follow karo"],
+                            est_duration_sec=7.0,
+                        ),
+                    ],
+                    description="Daily 10,000 steps chalne se sharir me kya badlav aate hain? Janiye NEAT walking aur fat loss ka scientific formula.\n\n#Shorts #hinglish #steps #walking #fatloss #fitness #health #longevity",
+                    tags=["hinglish", "10000 steps", "walking", "fat loss", "fitness", "health", "shorts", "longevity", "cardio"],
+                    thumbnail_text="10000 STEPS KA SACH",
+                )
+
+            if any(w in lower_t for w in ["creatine"]):
+                return ScriptV2(
+                    title="Creatine Lene Ka Sahi Samay Aur Myth",
+                    hook="Kya creatine lene se kidney kharab hoti hai ya baal jhadte hain? Boss, ye fitness world ka sabse bada jhooth hai!",
+                    scenes=[
+                        SceneItem(
+                            id=1,
+                            narration="Kya creatine lene se kidney kharab hoti hai ya baal jhadte hain? Boss, ye fitness world ka sabse bada jhooth hai!",
+                            visual_keywords=["muscular male athletic fitness coach presenter", "creatine scoop powder gym bottle", "athletic gym workout weights"],
+                            visual_type="character_presenter",
+                            mood="tense",
+                            emphasis_words=["creatine", "kidney kharab", "sabse bada jhooth"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=2,
+                            narration="Creatine monohydrate duniya ka most researched sports supplement hai - 500 se zyada clinical trials prove kar chuke hain ki ye 100 percent safe hai.",
+                            visual_keywords=["clinical research laboratory reports", "creatine molecule phosphocreatine 3d", "healthy kidney filtration scan"],
+                            visual_type="stat_card",
+                            mood="mysterious",
+                            emphasis_words=["most researched", "100 percent safe"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=3,
+                            narration="Ye muscle cells me Phosphocreatine store karta hai, jisse heavy sets me ATP energy turant regenerate hoti hai aur strength 15 percent badhti hai.",
+                            visual_keywords=["muscular male athlete lifting heavy weights", "muscle cellular ATP energy burst glow", "intense gym workout bench press"],
+                            visual_type="image",
+                            mood="exciting",
+                            emphasis_words=["ATP energy", "strength 15 percent"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=4,
+                            narration="Sahi rule: daily 3 se 5 gram creatine monohydrate lo kisi bhi time, aur daily 3 se 4 litre paani strictly piyo.",
+                            visual_keywords=["creatine scoop pure water shaker", "muscular athlete drinking water bottle", "daily gym nutrition"],
+                            visual_type="text_card",
+                            mood="exciting",
+                            emphasis_words=["3 se 5 gram", "4 litre paani"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=5,
+                            narration="Sirf 30 din me muscle fullness, recovery speed aur heavy gym lifts noticeably skyrocket ho jayenge.",
+                            visual_keywords=["muscular male athlete flexing muscular biceps", "aesthetic muscular physique gym mirror", "fitness coach smiling confident"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["muscle fullness", "lifts skyrocket"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=6,
+                            narration="Kya aap creatine lete ho ya lene wale ho? Niche comment me batao aur verified gym science ke liye follow karo!",
+                            visual_keywords=["muscular male coach thumbs up camera", "gym motivation bodybuilding", "follow subscribe alert"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["comment", "follow karo"],
+                            est_duration_sec=7.0,
+                        ),
+                    ],
+                    description="Creatine monohydrate ka sach aur lene ka sahi tarika. Kidney damage aur hair fall myths ka complete scientific breakdown.\n\n#Shorts #hinglish #creatine #bodybuilding #muscle #fitness #gym #supplements",
+                    tags=["hinglish", "creatine", "creatine monohydrate", "gym", "muscle", "bodybuilding", "fitness", "shorts", "strength"],
+                    thumbnail_text="CREATINE KA SACH",
+                )
+
+            if any(w in lower_t for w in ["squat", "squats"]):
+                return ScriptV2(
+                    title="Gym Me Heavy Squats Se Testosterone Boost",
+                    hook="Agar testosterone aur explosive power boost karni hai boss, to biceps curls chhodkar squats lagana shuru karo!",
+                    scenes=[
+                        SceneItem(
+                            id=1,
+                            narration="Agar testosterone aur explosive power boost karni hai boss, to biceps curls chhodkar squats lagana shuru karo!",
+                            visual_keywords=["muscular male athletic fitness coach presenter", "muscular male athlete squat barbell", "gym power rack squat"],
+                            visual_type="character_presenter",
+                            mood="tense",
+                            emphasis_words=["testosterone", "squats", "boss"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=2,
+                            narration="Quadriceps aur glutes body ka sabse massive muscle group hain - jab aap heavy squat lagate ho, central nervous system par peak stimulus padta hai.",
+                            visual_keywords=["muscular male athlete heavy barbell squat", "quadriceps glutes muscle anatomy 3d", "powerlifting gym workout"],
+                            visual_type="stat_card",
+                            mood="mysterious",
+                            emphasis_words=["massive muscle group", "central nervous system"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=3,
+                            narration="Clinical studies ke mutabiq, heavy compound squats natural growth hormone aur free testosterone production ko immediately surge karte hain.",
+                            visual_keywords=["testosterone hormone endocrine surge graph", "muscular male athlete lifting heavy", "athletic gym intensity"],
+                            visual_type="image",
+                            mood="exciting",
+                            emphasis_words=["growth hormone", "testosterone surge"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=4,
+                            narration="Form ka golden rule: Chest proud rakho, core tight brace karo, knees toes ke aligned rakho aur parallel depth hit karo.",
+                            visual_keywords=["squat form technique biomechanics diagram", "muscular athlete perfect squat posture", "gym trainer coaching form"],
+                            visual_type="text_card",
+                            mood="exciting",
+                            emphasis_words=["core tight brace", "parallel depth"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=5,
+                            narration="Week me sirf 2 sessions heavy squats lagao - pura posture transform hoga aur whole-body muscle building double fast hogi.",
+                            visual_keywords=["muscular male athlete athletic build", "confident fitness coach presenter", "aesthetic muscular physique gym"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["posture transform", "muscle building double"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=6,
+                            narration="Aapka personal squat record kitna hai? Niche comment me batao aur daily verified strength secrets ke liye follow karo!",
+                            visual_keywords=["muscular male coach thumbs up camera", "gym motivation high energy", "follow subscribe alert"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["comment", "follow karo"],
+                            est_duration_sec=7.0,
+                        ),
+                    ],
+                    description="Heavy squats lagane se testosterone aur whole-body muscle growth kaise boost hoti hai? Sahi technique aur science jaanein.\n\n#Shorts #hinglish #squats #testosterone #gym #fitness #bodybuilding #strength",
+                    tags=["hinglish", "squats", "heavy squats", "testosterone", "gym", "bodybuilding", "fitness", "shorts", "strength"],
+                    thumbnail_text="SQUATS TESTOSTERONE",
+                )
+
+            if any(w in lower_t for w in ["dopamine", "phone chhodne", "phone scroll"]):
+                return ScriptV2(
+                    title="Dopamine Reset: 7 Din Phone Chhodne Ka Asar",
+                    hook="Agar aap subah uthte hi sabse pehle phone scroll karte ho, to aap anjaane me apna poora din barbaad kar rahe ho boss!",
+                    scenes=[
+                        SceneItem(
+                            id=1,
+                            narration="Agar aap subah uthte hi sabse pehle phone scroll karte ho, to aap anjaane me apna poora din barbaad kar rahe ho boss!",
+                            visual_keywords=["person in bed scrolling smartphone blue light", "tired eyes morning phone screen", "fitness coach athletic presenter"],
+                            visual_type="character_presenter",
+                            mood="tense",
+                            emphasis_words=["phone scroll", "boss", "din barbaad"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=2,
+                            narration="Bed par phone scroll karne se artificial dopamine spike milta hai, jiske turant baad baseline dopamine crash ho jata hai aur pure din brain fog rehta hai.",
+                            visual_keywords=["dopamine receptor crash neural graph", "brain fog tired exhausted person", "smartphone screen addiction dark"],
+                            visual_type="stat_card",
+                            mood="mysterious",
+                            emphasis_words=["dopamine crash", "brain fog"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=3,
+                            narration="Neuroscientists ke mutabiq, subah ke pehle 60 minute no-screen rule follow karne se brain ke D2 receptors completely reset ho jaate hain.",
+                            visual_keywords=["neuroscience brain synapses glowing sharp", "clear focused mind meditation person", "morning sunlight window fresh"],
+                            visual_type="image",
+                            mood="exciting",
+                            emphasis_words=["60 minute no screen", "D2 receptors reset"],
+                            est_duration_sec=8.0,
+                        ),
+                        SceneItem(
+                            id=4,
+                            narration="Subah phone ki jagah 10 minute balcony me natural dhoop lo, deep breathing karo aur 1 glass fresh water piyo.",
+                            visual_keywords=["person drinking water balcony sunrise", "deep breathing morning fresh air", "healthy morning routine"],
+                            visual_type="text_card",
+                            mood="exciting",
+                            emphasis_words=["natural dhoop", "deep breathing"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=5,
+                            narration="Sirf 7 din ye habit try karo: aapka mental focus 3 guna badhega, anxiety drop hogi aur productive energy skyrocket hogi.",
+                            visual_keywords=["fitness coach smiling vibrant focus", "confident sharp minded person", "athletic active lifestyle"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["focus 3 guna", "anxiety drop"],
+                            est_duration_sec=7.5,
+                        ),
+                        SceneItem(
+                            id=6,
+                            narration="Kya aap kal subah pehla 1 ghanta phone chhod sakte ho? Comment me batao aur mental wellness hacks ke liye follow karo!",
+                            visual_keywords=["coach thumbs up camera gym", "motivation mental toughness", "follow subscribe notification"],
+                            visual_type="character_presenter",
+                            mood="exciting",
+                            emphasis_words=["comment", "follow karo"],
+                            est_duration_sec=7.0,
+                        ),
+                    ],
+                    description="Dopamine reset: Subah phone scrolling chhodne se dimaag aur energy par kya asar hota hai? 7-day science protocol.\n\n#Shorts #hinglish #dopaminedetox #focus #mentalhealth #productivity #mindset",
+                    tags=["hinglish", "dopamine reset", "dopamine detox", "phone addiction", "focus", "mindset", "shorts", "mental health"],
+                    thumbnail_text="DOPAMINE RESET PROTOCOL",
                 )
 
             # If no curated Hinglish seed matched, return None so dynamic Hinglish synthesizer builds a custom script

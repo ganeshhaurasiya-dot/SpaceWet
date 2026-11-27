@@ -138,10 +138,10 @@ class VisualsEngine:
         width = 1080 if target_aspect == "9:16" else 1920
         height = 1920 if target_aspect == "9:16" else 1080
 
-        # 0. Character Presenter: reserved for opening Hook (Scene 1) and Call To Action (Scene 6)
-        # Avoid showing presenter during technical/body beats (Scenes 2-5) or consecutive subclips
-        is_hook_or_cta = scene_id in [1, 6]
-        if visual_type == "character_presenter" and is_hook_or_cta and sub_index == 1 and audio_path and audio_path.exists():
+        # 0. Character Presenter: Guaranteed talking narrator video for opening Hook (Scene 1),
+        # closing Call To Action (Scene 6/last scene), and any scene specifying character_presenter.
+        is_narrator_scene = (visual_type == "character_presenter") or (scene_id in [1, 6] and sub_index == 1)
+        if is_narrator_scene and sub_index == 1 and audio_path and audio_path.exists():
             coach_img = Path("assets/characters/coach_marcus.jpg")
             voice = getattr(self.config.sound, "tts_voice", "")
             if "Swara" in voice or "Neerja" in voice or "female" in voice.lower():
@@ -279,21 +279,26 @@ class VisualsEngine:
             ]
             is_human_scene = any(ind in kw.lower() or ind in scene_text.lower() for ind in human_indicators)
 
+            # Check if keywords specifically focus on male training / upper body
+            male_cues = ["male", "man", "guy", "boy", "men", "biceps", "triceps", "testosterone", "chest", "squat", "deadlift", "heavy"]
+            is_explicit_male = any(c in kw.lower() for c in male_cues)
+
             # Alternate between male and female athletic models in clean, modest sportswear
-            is_female = (scene_id + sub_i) % 2 == 0
+            is_female = ((scene_id + sub_i) % 2 == 0) and not is_explicit_male
             if is_female:
                 gender_desc = (
-                    "professional Indian female fitness athlete, wearing high-neck athletic workout t-shirt "
+                    "professional Indian female fitness athlete, athletic toned build, wearing high-neck athletic workout t-shirt "
                     "and full-length sports joggers"
                 )
             else:
                 gender_desc = (
-                    "professional Indian male fitness athlete, wearing athletic gym workout t-shirt "
+                    "muscular athletic Indian male fitness model, aesthetic muscular physique, broad muscular shoulders, "
+                    "well-developed athletic chest and muscular arms, wearing a modern fitted athletic gym workout t-shirt "
                     "and training track pants"
                 )
 
             modesty_guardrails = (
-                "fully clothed in modern athletic sportswear, clean gym aesthetic, family friendly, "
+                "fully clothed in modern fitted athletic sportswear, clean gym aesthetic, family friendly, "
                 "strictly compliant with YouTube community guidelines, professional sports studio lighting"
             )
 
@@ -354,7 +359,8 @@ class VisualsEngine:
         orient = "portrait" if target_aspect == "9:16" else "landscape"
         for raw_kw in keywords[:3]:
             kw = self._sanitize_visual_query(raw_kw)
-            search_term = f"{kw} workout"
+            is_male = any(c in kw.lower() for c in ["male", "man", "guy", "biceps", "triceps", "chest", "squat", "deadlift"])
+            search_term = f"{kw} muscular athlete gym" if is_male else f"{kw} fitness workout"
             try:
                 url = f"https://api.pexels.com/videos/search?query={urllib.parse.quote(search_term)}&per_page=8&orientation={orient}"
                 res = requests.get(url, headers={"Authorization": self.config.pexels_api_key}, timeout=10)
@@ -381,7 +387,8 @@ class VisualsEngine:
     ) -> Optional[VisualSubClip]:
         for raw_kw in keywords[:3]:
             kw = self._sanitize_visual_query(raw_kw)
-            search_term = f"{kw} fitness"
+            is_male = any(c in kw.lower() for c in ["male", "man", "guy", "biceps", "triceps", "chest", "squat", "deadlift"])
+            search_term = f"{kw} muscular gym" if is_male else f"{kw} fitness"
             try:
                 url = f"https://pixabay.com/api/videos/?key={self.config.pixabay_api_key}&q={urllib.parse.quote(search_term)}&per_page=8"
                 res = requests.get(url, timeout=10)
