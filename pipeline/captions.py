@@ -38,10 +38,11 @@ class CaptionGenerator:
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
         # Skill 6: Lower-middle safe zone (avoids bottom 15% covered by YouTube UI)
-        # For 1920 height, bottom 15% is 288px. We place baseline at ~480px from bottom (MarginV=480)
+        # For 1920 height, places baseline comfortably at ~530px from bottom (safe_zone_margin_pct ~0.28)
         # For 1080 height (Long form), MarginV=80
         if video_height > video_width:
-            vert_margin = int(video_height * 0.25)  # 480px on 1920h
+            margin_pct = getattr(self.config.captions, "safe_zone_margin_pct", 0.28)
+            vert_margin = int(video_height * margin_pct)
         else:
             vert_margin = 80
 
@@ -55,8 +56,8 @@ class CaptionGenerator:
         highlight_color = self.config.captions.highlight_color  # &H0000FFFF (Neon Yellow/Cyan)
         emphasis_color = self.config.captions.emphasis_color    # &H0000A5FF (Neon Orange)
         outline_color = self.config.captions.outline_color      # &H00000000 (Black)
-        outline_width = self.config.captions.outline_width
-        shadow_depth = self.config.captions.shadow_depth
+        outline_width = getattr(self.config.captions, "outline_width", 5.2)
+        shadow_depth = getattr(self.config.captions, "shadow_depth", 3.0)
 
         header = f"""[Script Info]
 Title: Rich Video Edition Captions
@@ -69,9 +70,9 @@ PlayResY: {video_height}
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{font_name},{font_size},{primary_color},&H000000FF,{outline_color},&H80000000,-1,0,0,0,100,100,1.5,0,1,{outline_width},{shadow_depth},2,40,40,{vert_margin},1
-Style: Highlight,{font_name},{font_size + 4},{highlight_color},&H000000FF,{outline_color},&H80000000,-1,0,0,0,108,108,2.0,0,1,{outline_width + 1},{shadow_depth + 1},2,40,40,{vert_margin},1
-Style: Emphasis,{font_name},{font_size + 8},{emphasis_color},&H000000FF,{outline_color},&H80000000,-1,0,0,0,115,115,2.5,0,1,{outline_width + 1.5},{shadow_depth + 1.5},2,40,40,{vert_margin},1
+Style: Default,{font_name},{font_size},{primary_color},&H000000FF,{outline_color},&H80000000,-1,0,0,0,100,100,1.5,0,1,{outline_width},{shadow_depth},2,35,35,{vert_margin},1
+Style: Highlight,{font_name},{font_size + 6},{highlight_color},&H000000FF,{outline_color},&H80000000,-1,0,0,0,108,108,2.0,0,1,{outline_width + 1.0},{shadow_depth + 0.8},2,35,35,{vert_margin},1
+Style: Emphasis,{font_name},{font_size + 10},{emphasis_color},&H000000FF,{outline_color},&H80000000,-1,0,0,0,115,115,2.5,0,1,{outline_width + 1.6},{shadow_depth + 1.2},2,35,35,{vert_margin},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

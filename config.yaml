@@ -32,13 +32,13 @@ audio:
 
 captions:
   font_family: "Impact"
-  font_size: 64
+  font_size: 86                 # Big, bold, viral Shorts typography (86px)
   primary_color: "&H00FFFFFF"    # White
   highlight_color: "&H0000FFFF"  # Glowing Yellow / Cyan
   emphasis_color: "&H0000A5FF"   # Neon Orange / Gold for emphasis words
   outline_color: "&H00000000"    # Black outline
-  outline_width: 3.8
-  shadow_depth: 2.2
+  outline_width: 5.2             # Thick, crisp contrast border
+  shadow_depth: 3.0              # Deep drop shadow
   safe_zone_margin_pct: 0.28     # Lower-middle safe zone (avoids bottom 15% YouTube UI)
 
 llm:

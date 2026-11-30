@@ -59,14 +59,14 @@ class AudioConfig:
 class CaptionsConfig:
     enabled: bool = True
     font_family: str = "Impact"
-    font_size: int = 64
+    font_size: int = 86
     font_color: str = "&H00FFFFFF"
     highlight_color: str = "&H0000FFFF"
     emphasis_color: str = "&H0000A5FF"
     outline_color: str = "&H00000000"
-    outline_width: float = 3.8
-    shadow_depth: float = 2.2
-    safe_zone_margin_pct: float = 0.25
+    outline_width: float = 5.2
+    shadow_depth: float = 3.0
+    safe_zone_margin_pct: float = 0.28
 
 
 @dataclass
