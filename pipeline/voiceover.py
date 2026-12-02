@@ -88,6 +88,8 @@ class VoiceoverEngine:
         results: List[SceneAudio] = []
 
         speed_rate = self._resolve_speed(format_type)
+        is_short = format_type.lower() == "shorts"
+        tempo = float(getattr(self.config.audio, "tts_tempo_shorts", 1.25)) if is_short else 1.0
 
         for scene in scenes:
             scene_id = scene.id if hasattr(scene, "id") else getattr(scene, "scene_id", 1)
@@ -95,7 +97,7 @@ class VoiceoverEngine:
             raw_audio = output_dir / f"raw_scene_{scene_id}.mp3"
             norm_audio = output_dir / f"scene_{scene_id}.wav"
 
-            print(f"[Voiceover] Synthesizing scene {scene_id} ({len(raw_text)} chars, speed={speed_rate})...")
+            print(f"[Voiceover] Synthesizing scene {scene_id} ({len(raw_text)} chars, speed={speed_rate}, tempo={tempo:.2f}x)...")
             scene_audio = self._synthesize_scene(scene_id, raw_text, raw_audio, speed_rate)
 
             # Determine exact deterministic trim window from real WordBoundary events
@@ -107,15 +109,16 @@ class VoiceoverEngine:
             if has_exact_wb:
                 first_start = scene_audio.word_timestamps[0].start_sec
                 last_end = scene_audio.word_timestamps[-1].end_sec
-                trim_start = max(0.0, first_start - 0.03)
-                trim_end = min(raw_dur, last_end + 0.08)
+                trim_start = max(0.0, first_start - 0.02)
+                trim_end = min(raw_dur, last_end + 0.06)
 
-            # Skill 3: Trim silence & normalize loudness to -16 LUFS
+            # Skill 3: Trim silence, apply pitch-preserving fast tempo, and normalize to -16 LUFS
             self._normalize_and_trim_audio(
                 raw_audio,
                 norm_audio,
                 trim_start=trim_start if has_exact_wb else None,
                 trim_end=trim_end if has_exact_wb else None,
+                atempo=tempo,
             )
             actual_duration = self.get_audio_duration(norm_audio)
             scene_audio.audio_path = norm_audio
@@ -468,19 +471,24 @@ class VoiceoverEngine:
         dest_audio: Path,
         trim_start: Optional[float] = None,
         trim_end: Optional[float] = None,
+        atempo: float = 1.0,
     ) -> None:
         """
         Skill 3:
         1. Trim exact leading and trailing silence synchronized to WordBoundary timing.
-        2. Normalize loudness to about -16 LUFS (loudnorm filter).
+        2. Apply pitch-preserving FFmpeg atempo speedup for snappy Shorts delivery.
+        3. Normalize loudness to about -16 LUFS (loudnorm filter).
         """
+        tempo_chain = f"atempo={min(2.0, max(0.5, atempo)):.3f}," if abs(atempo - 1.0) > 0.02 else ""
+        loudnorm_filter = f"loudnorm=I={self.config.audio.target_lufs}:TP=-1.5:LRA=11"
+
         if trim_start is not None and trim_end is not None and trim_end > trim_start + 0.1:
             cmd = [
                 self.ffmpeg_bin, "-y",
                 "-ss", f"{trim_start:.4f}",
                 "-to", f"{trim_end:.4f}",
                 "-i", str(raw_audio),
-                "-af", f"loudnorm=I={self.config.audio.target_lufs}:TP=-1.5:LRA=11",
+                "-af", f"{tempo_chain}{loudnorm_filter}",
                 "-ar", "44100",
                 "-ac", "2",
                 str(dest_audio),
@@ -488,7 +496,7 @@ class VoiceoverEngine:
         else:
             af_filter = (
                 "silenceremove=start_periods=1:start_duration=0.03:start_threshold=-45dB,"
-                f"loudnorm=I={self.config.audio.target_lufs}:TP=-1.5:LRA=11"
+                f"{tempo_chain}{loudnorm_filter}"
             )
             cmd = [
                 self.ffmpeg_bin, "-y",

@@ -27,7 +27,8 @@ audio:
   tts:
     engine: "edge-tts"           # edge-tts | piper | gtts
     voice: "hi-IN-SwaraNeural"   # hi-IN-SwaraNeural (Female - Default) | en-IN-NeerjaExpressiveNeural | hi-IN-MadhurNeural (Male)
-    speed_shorts: "+35%"         # Snappy, energetic Shorts pacing (+35% / ~185 WPM)
+    speed_shorts: "+35%"         # Snappy Edge-TTS base rate
+    tempo_shorts: 1.25           # FFmpeg WSOLA fast-speaking tempo boost (~235 WPM, pitch-preserving)
     speed_long: "+8%"            # Natural clear pacing for long form
 
 captions:

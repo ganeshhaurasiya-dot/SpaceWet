@@ -51,6 +51,7 @@ class AudioConfig:
     tts_engine: str = "edge-tts"
     tts_voice: str = "hi-IN-SwaraNeural" # Default Indian female conversational voice
     tts_speed_shorts: str = "+35%"
+    tts_tempo_shorts: float = 1.25       # Pitch-preserving fast-speaking Shorts boost
     tts_speed_long: str = "+8%"
     tts_pitch: str = "+0Hz"
 
@@ -155,6 +156,7 @@ class AppConfig:
                         tts_engine=tts.get("engine", cfg.audio.tts_engine),
                         tts_voice=tts.get("voice", cfg.audio.tts_voice),
                         tts_speed_shorts=tts.get("speed_shorts", cfg.audio.tts_speed_shorts),
+                        tts_tempo_shorts=float(tts.get("tempo_shorts", cfg.audio.tts_tempo_shorts)),
                         tts_speed_long=tts.get("speed_long", cfg.audio.tts_speed_long),
                     )
 
