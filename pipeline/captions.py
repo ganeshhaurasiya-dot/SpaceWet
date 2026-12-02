@@ -82,12 +82,21 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         global_time_offset = 0.0
         words_per_chunk = self.config.video.caption_words_per_chunk or 3
 
-        # Map scene_id to emphasis words set
+        # Map scene_id to emphasis words set (both full phrases and individual component words)
         scene_emphasis_map: dict[int, set[str]] = {}
         for s in scenes_data:
             sid = s.id if hasattr(s, "id") else getattr(s, "scene_id", 1)
             emp = getattr(s, "emphasis_words", [])
-            scene_emphasis_map[sid] = {w.lower().strip(",.?!\"'") for w in emp}
+            tokens = set()
+            for item in emp:
+                cleaned = item.lower().strip(",.?!\"'")
+                if cleaned:
+                    tokens.add(cleaned)
+                    for part in cleaned.split():
+                        part_c = part.strip(",.?!\"'")
+                        if len(part_c) > 2:
+                            tokens.add(part_c)
+            scene_emphasis_map[sid] = tokens
 
         for scene in scene_audios:
             timestamps = scene.word_timestamps
@@ -111,8 +120,17 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
                 for current_idx, active_word in enumerate(chunk):
                     w_start = global_time_offset + active_word.start_sec
-                    w_end = global_time_offset + active_word.end_sec
-                    clean_w = active_word.word.lower().strip(",.?!\"'")
+                    # Determine natural next word start so caption stays rock-solid across short pauses
+                    global_word_idx = i + current_idx
+                    if global_word_idx + 1 < len(timestamps):
+                        next_word_start = global_time_offset + timestamps[global_word_idx + 1].start_sec
+                        gap = next_word_start - (global_time_offset + active_word.end_sec)
+                        w_end = next_word_start if 0.0 <= gap <= 0.35 else (global_time_offset + active_word.end_sec)
+                    else:
+                        w_end = max(global_time_offset + active_word.end_sec, global_time_offset + scene.duration_sec - 0.02)
+
+                    w_end = max(w_start + 0.05, w_end)
+                    clean_w = active_word.word.lower().strip(",.?!\"':;-")
 
                     # Skill 6: Pop/scale animation and emphasis coloring
                     formatted_words = []
@@ -121,7 +139,6 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                         if idx == current_idx:
                             # Highlight active word
                             if clean_w in emphasis_set:
-                                # Skill 6: Emphasis word gets distinct color & larger size!
                                 formatted_words.append(r"{\rEmphasis}" + w_upper + r"{\rDefault}")
                             else:
                                 formatted_words.append(r"{\rHighlight}" + w_upper + r"{\rDefault}")

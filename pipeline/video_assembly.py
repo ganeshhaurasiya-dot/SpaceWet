@@ -130,11 +130,11 @@ class VideoAssembler:
         - If still image / card: applies alternating Ken Burns zoom-in vs zoom-out.
         - If video: scales, crops to center aspect, loops if shorter than duration.
         """
-        duration = max(1.5, clip.duration)
+        duration = max(0.4, clip.duration)
         is_still = clip.visual_type in ["image", "stat_card", "text_card"] or clip.file_path.suffix.lower() in [".jpg", ".jpeg", ".png", ".ppm"]
 
         if is_still:
-            frames_total = int(duration * fps)
+            frames_total = max(1, int(round(duration * fps)))
             # Skill 5: Alternate zoom-in and zoom-out and vary pan angle
             if index % 2 == 0:
                 # Zoom IN (1.00 -> 1.15)

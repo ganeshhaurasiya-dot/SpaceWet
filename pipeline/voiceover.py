@@ -18,7 +18,7 @@ import subprocess
 import wave
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from pipeline.config import AppConfig
 
@@ -56,12 +56,12 @@ class VoiceoverEngine:
     def _resolve_speed(self, format_type: str = "shorts") -> str:
         is_short = format_type.lower() == "shorts"
         configured = (
-            getattr(self.config.audio, "tts_speed_shorts", "+18%")
+            getattr(self.config.audio, "tts_speed_shorts", "+35%")
             if is_short
-            else getattr(self.config.audio, "tts_speed_long", "+0%")
+            else getattr(self.config.audio, "tts_speed_long", "+8%")
         )
         if not configured:
-            return "+18%" if is_short else "+0%"
+            return "+35%" if is_short else "+8%"
 
         s = str(configured).strip()
         if "%" in s:
@@ -72,7 +72,7 @@ class VoiceoverEngine:
             pct = int(round((val - 1.0) * 100))
             return f"+{pct}%" if pct >= 0 else f"{pct}%"
         except ValueError:
-            return "+18%" if is_short else "+0%"
+            return "+35%" if is_short else "+8%"
 
     def generate_scene_voiceovers(
         self,
@@ -82,7 +82,7 @@ class VoiceoverEngine:
     ) -> List[SceneAudio]:
         """
         Generates, trims, and LUFS-normalizes audio for each scene.
-        Speed: +18% (1.18x) for Shorts, +0% (1.0x) for Long Form.
+        Preserves exact Edge-TTS WordBoundary timestamps synchronized to trimmed WAV duration.
         """
         output_dir.mkdir(parents=True, exist_ok=True)
         results: List[SceneAudio] = []
@@ -91,19 +91,47 @@ class VoiceoverEngine:
 
         for scene in scenes:
             scene_id = scene.id if hasattr(scene, "id") else getattr(scene, "scene_id", 1)
-            text = (getattr(scene, "spoken_text", None) or scene.narration or "").strip()
+            raw_text = (getattr(scene, "spoken_text", None) or scene.narration or "").strip()
             raw_audio = output_dir / f"raw_scene_{scene_id}.mp3"
             norm_audio = output_dir / f"scene_{scene_id}.wav"
 
-            print(f"[Voiceover] Synthesizing scene {scene_id} ({len(text)} chars, speed={speed_rate})...")
-            scene_audio = self._synthesize_scene(scene_id, text, raw_audio, speed_rate)
+            print(f"[Voiceover] Synthesizing scene {scene_id} ({len(raw_text)} chars, speed={speed_rate})...")
+            scene_audio = self._synthesize_scene(scene_id, raw_text, raw_audio, speed_rate)
+
+            # Determine exact deterministic trim window from real WordBoundary events
+            raw_dur = self.get_audio_duration(raw_audio)
+            trim_start = 0.0
+            trim_end = raw_dur
+            has_exact_wb = bool(scene_audio.word_timestamps)
+
+            if has_exact_wb:
+                first_start = scene_audio.word_timestamps[0].start_sec
+                last_end = scene_audio.word_timestamps[-1].end_sec
+                trim_start = max(0.0, first_start - 0.03)
+                trim_end = min(raw_dur, last_end + 0.08)
 
             # Skill 3: Trim silence & normalize loudness to -16 LUFS
-            self._normalize_and_trim_audio(raw_audio, norm_audio)
+            self._normalize_and_trim_audio(
+                raw_audio,
+                norm_audio,
+                trim_start=trim_start if has_exact_wb else None,
+                trim_end=trim_end if has_exact_wb else None,
+            )
             actual_duration = self.get_audio_duration(norm_audio)
             scene_audio.audio_path = norm_audio
             scene_audio.duration_sec = actual_duration
-            scene_audio.word_timestamps = self._approximate_word_timestamps(text, actual_duration)
+
+            if has_exact_wb:
+                expected_dur = max(0.05, trim_end - trim_start)
+                scale = actual_duration / expected_dur if abs(actual_duration - expected_dur) > 0.02 else 1.0
+                shifted: List[WordTimestamp] = []
+                for wt in scene_audio.word_timestamps:
+                    s_t = max(0.0, (wt.start_sec - trim_start) * scale)
+                    e_t = min(actual_duration, max(s_t + 0.05, (wt.end_sec - trim_start) * scale))
+                    shifted.append(WordTimestamp(word=wt.word, start_sec=s_t, end_sec=e_t))
+                scene_audio.word_timestamps = shifted
+            else:
+                scene_audio.word_timestamps = self._approximate_word_timestamps(raw_text, actual_duration)
 
             results.append(scene_audio)
 
@@ -191,24 +219,124 @@ class VoiceoverEngine:
 
         return s
 
+    def prepare_speech_with_word_map(self, text: str, lang: str = "hinglish") -> Tuple[str, List[str], List[int]]:
+        """
+        Prepares phonetic spoken text (e.g. Devanagari for Hindi words) while preserving
+        exact alignment back to the original Roman Hinglish display words for live captions.
+        Returns: (spoken_text, display_words, spoken_token_to_display_idx)
+        """
+        raw_words = text.split()
+        display_words: List[str] = []
+        spoken_parts: List[str] = []
+        token_to_display: List[int] = []
+
+        for w in raw_words:
+            # Strip structural markdown characters from display caption word
+            w_disp = re.sub(r"[*_#~`\[\]()]", "", w).strip()
+            if not w_disp or not re.search(r"[\w\u0900-\u097f]", w_disp):
+                # Standalone separator like '-' or '—' -> keep pause in speech, don't create empty caption word
+                if spoken_parts:
+                    spoken_parts[-1] = spoken_parts[-1].rstrip(",.!?") + ","
+                continue
+
+            spoken_piece = self.clean_speech_for_tts(w_disp, lang)
+            if not spoken_piece:
+                continue
+
+            disp_idx = len(display_words)
+            display_words.append(w_disp)
+            spoken_parts.append(spoken_piece)
+
+            # Count audible word tokens emitted for this display word (Edge-TTS WordBoundary strips pure punctuation)
+            sub_tokens = re.findall(r"[\w\u0900-\u097f]+", spoken_piece)
+            n_toks = max(1, len(sub_tokens))
+            token_to_display.extend([disp_idx] * n_toks)
+
+        spoken_text = re.sub(r"\s+", " ", " ".join(spoken_parts)).strip()
+        return spoken_text, display_words, token_to_display
+
+    @staticmethod
+    def _align_wb_to_display(
+        display_words: List[str],
+        token_to_display: List[int],
+        wb_events: List[WordTimestamp],
+    ) -> List[WordTimestamp]:
+        """Maps raw Edge-TTS WordBoundary events back onto Roman display words."""
+        if not display_words or not wb_events:
+            return []
+
+        n_disp = len(display_words)
+        n_tok = len(token_to_display)
+        n_wb = len(wb_events)
+
+        starts: Dict[int, float] = {}
+        ends: Dict[int, float] = {}
+
+        for wb_idx, wb in enumerate(wb_events):
+            if n_wb == n_tok:
+                d_idx = token_to_display[wb_idx]
+            else:
+                # Monotonic token-to-display projection preserving exact WordBoundary timeline
+                mapped_tok = min(n_tok - 1, int(wb_idx * n_tok / max(1, n_wb)))
+                d_idx = token_to_display[mapped_tok]
+
+            if d_idx not in starts:
+                starts[d_idx] = wb.start_sec
+            ends[d_idx] = max(ends.get(d_idx, wb.end_sec), wb.end_sec)
+
+        # Ensure every display word has valid monotonic timestamps
+        aligned: List[WordTimestamp] = []
+        last_t = wb_events[0].start_sec
+        for i, w in enumerate(display_words):
+            if i in starts:
+                s_t = max(last_t, starts[i]) if aligned and starts[i] < last_t else starts[i]
+                e_t = max(s_t + 0.04, ends[i])
+            else:
+                # Rare unmapped word: interpolate before next mapped word
+                next_start = None
+                for j in range(i + 1, n_disp):
+                    if j in starts:
+                        next_start = starts[j]
+                        break
+                s_t = last_t
+                e_t = max(s_t + 0.06, next_start if next_start is not None else s_t + 0.15)
+            aligned.append(WordTimestamp(word=w, start_sec=s_t, end_sec=e_t))
+            last_t = e_t
+
+        return aligned
+
     def _synthesize_scene(self, scene_id: int, text: str, output_path: Path, speed_rate: str) -> SceneAudio:
         lang = getattr(self.config.channel, "language", "hinglish")
-        clean_text = self.clean_speech_for_tts(text, lang)
+        spoken_text, display_words, token_to_display = self.prepare_speech_with_word_map(text, lang)
+        if not spoken_text:
+            spoken_text = self.clean_speech_for_tts(text, lang)
+            display_words = text.split()
+            token_to_display = list(range(len(display_words)))
 
-        # 1. Edge-TTS (Default Neural)
-        try:
-            return asyncio.run(self._synthesize_edge_tts(scene_id, clean_text, output_path, speed_rate))
-        except Exception as e:
-            print(f"[Voiceover] Edge-TTS error scene {scene_id} ({e}). Trying gTTS...")
+        # 1. Edge-TTS (Default Neural, retry once on transient failure)
+        for attempt in range(2):
+            try:
+                return asyncio.run(
+                    self._synthesize_edge_tts(
+                        scene_id=scene_id,
+                        spoken_text=spoken_text,
+                        display_words=display_words,
+                        token_to_display=token_to_display,
+                        output_path=output_path,
+                        speed_rate=speed_rate,
+                    )
+                )
+            except Exception as e:
+                print(f"[Voiceover] Edge-TTS attempt {attempt + 1} error scene {scene_id} ({e}).")
 
         # 2. gTTS fallback
         try:
-            return self._synthesize_gtts(scene_id, clean_text, output_path)
+            return self._synthesize_gtts(scene_id, text, spoken_text, output_path)
         except Exception as e:
             print(f"[Voiceover] gTTS fallback error ({e}). Trying system fallback...")
 
         # 3. Local system fallback (macOS say / procedural)
-        return self._synthesize_local_fallback(scene_id, clean_text, output_path)
+        return self._synthesize_local_fallback(scene_id, text, output_path)
 
     VOICE_ALIASES = {
         "male": "hi-IN-MadhurNeural",
@@ -240,15 +368,29 @@ class VoiceoverEngine:
 
         return raw_v or "hi-IN-SwaraNeural"
 
-    async def _synthesize_edge_tts(self, scene_id: int, text: str, output_path: Path, speed_rate: str) -> SceneAudio:
+    async def _synthesize_edge_tts(
+        self,
+        scene_id: int,
+        spoken_text: str,
+        display_words: List[str],
+        token_to_display: List[int],
+        output_path: Path,
+        speed_rate: str,
+    ) -> SceneAudio:
         import edge_tts
 
-        voice = self._resolve_voice(self.config.sound.tts_voice, text)
+        voice = self._resolve_voice(self.config.sound.tts_voice, spoken_text)
         pitch = self.config.sound.tts_pitch
 
-        communicate = edge_tts.Communicate(text=text, voice=voice, rate=speed_rate, pitch=pitch)
+        communicate = edge_tts.Communicate(
+            text=spoken_text,
+            voice=voice,
+            rate=speed_rate,
+            pitch=pitch,
+            boundary="WordBoundary",
+        )
 
-        word_timestamps: List[WordTimestamp] = []
+        raw_wb: List[WordTimestamp] = []
         audio_bytes = bytearray()
 
         async for chunk in communicate.stream():
@@ -257,7 +399,7 @@ class VoiceoverEngine:
             elif chunk["type"] == "WordBoundary":
                 offset_sec = chunk["offset"] / 10_000_000.0
                 dur_sec = chunk["duration"] / 10_000_000.0
-                word_timestamps.append(
+                raw_wb.append(
                     WordTimestamp(
                         word=chunk["text"],
                         start_sec=offset_sec,
@@ -269,29 +411,28 @@ class VoiceoverEngine:
             f.write(audio_bytes)
 
         duration = self.get_audio_duration(output_path)
-        if not word_timestamps and text:
-            word_timestamps = self._approximate_word_timestamps(text, duration)
+        aligned_wb = self._align_wb_to_display(display_words, token_to_display, raw_wb)
 
         return SceneAudio(
             scene_id=scene_id,
             audio_path=output_path,
             duration_sec=duration,
-            word_timestamps=word_timestamps,
+            word_timestamps=aligned_wb,
         )
 
-    def _synthesize_gtts(self, scene_id: int, text: str, output_path: Path) -> SceneAudio:
+    def _synthesize_gtts(self, scene_id: int, raw_text: str, spoken_text: str, output_path: Path) -> SceneAudio:
         from gtts import gTTS
 
         cfg_lang = self.config.channel.language or "en"
         lang = "hi" if cfg_lang in ["hi", "hinglish"] else cfg_lang
-        tts = gTTS(text=text, lang=lang, slow=False)
+        tts = gTTS(text=spoken_text, lang=lang, slow=False)
         tts.save(str(output_path))
         duration = self.get_audio_duration(output_path)
         return SceneAudio(
             scene_id=scene_id,
             audio_path=output_path,
             duration_sec=duration,
-            word_timestamps=self._approximate_word_timestamps(text, duration),
+            word_timestamps=self._approximate_word_timestamps(raw_text, duration),
         )
 
     def _synthesize_local_fallback(self, scene_id: int, text: str, output_path: Path) -> SceneAudio:
@@ -321,28 +462,44 @@ class VoiceoverEngine:
             word_timestamps=self._approximate_word_timestamps(text, duration),
         )
 
-    def _normalize_and_trim_audio(self, raw_audio: Path, dest_audio: Path) -> None:
+    def _normalize_and_trim_audio(
+        self,
+        raw_audio: Path,
+        dest_audio: Path,
+        trim_start: Optional[float] = None,
+        trim_end: Optional[float] = None,
+    ) -> None:
         """
         Skill 3:
-        1. Trim leading silence (silenceremove).
+        1. Trim exact leading and trailing silence synchronized to WordBoundary timing.
         2. Normalize loudness to about -16 LUFS (loudnorm filter).
         """
-        # silenceremove (start only to avoid cutting sentence pauses) + loudnorm filter
-        af_filter = (
-            "silenceremove=start_periods=1:start_duration=0.03:start_threshold=-45dB,"
-            f"loudnorm=I={self.config.audio.target_lufs}:TP=-1.5:LRA=11"
-        )
-        cmd = [
-            self.ffmpeg_bin, "-y",
-            "-i", str(raw_audio),
-            "-af", af_filter,
-            "-ar", "44100",
-            "-ac", "2",
-            str(dest_audio),
-        ]
+        if trim_start is not None and trim_end is not None and trim_end > trim_start + 0.1:
+            cmd = [
+                self.ffmpeg_bin, "-y",
+                "-ss", f"{trim_start:.4f}",
+                "-to", f"{trim_end:.4f}",
+                "-i", str(raw_audio),
+                "-af", f"loudnorm=I={self.config.audio.target_lufs}:TP=-1.5:LRA=11",
+                "-ar", "44100",
+                "-ac", "2",
+                str(dest_audio),
+            ]
+        else:
+            af_filter = (
+                "silenceremove=start_periods=1:start_duration=0.03:start_threshold=-45dB,"
+                f"loudnorm=I={self.config.audio.target_lufs}:TP=-1.5:LRA=11"
+            )
+            cmd = [
+                self.ffmpeg_bin, "-y",
+                "-i", str(raw_audio),
+                "-af", af_filter,
+                "-ar", "44100",
+                "-ac", "2",
+                str(dest_audio),
+            ]
         res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         if res.returncode != 0 or not dest_audio.exists():
-            # Fallback simple copy if complex loudnorm fails
             shutil.copyfile(raw_audio, dest_audio)
 
     def get_audio_duration(self, audio_file: Path) -> float:
@@ -358,8 +515,20 @@ class VoiceoverEngine:
         return 3.0
 
     def _approximate_word_timestamps(self, text: str, duration: float) -> List[WordTimestamp]:
-        words = text.split()
+        """Fallback proportional weighting by syllable length & punctuation pauses."""
+        words = [w for w in text.split() if re.search(r"[\w\u0900-\u097f]", w)]
         if not words:
             return []
-        dt = duration / len(words)
-        return [WordTimestamp(w, i * dt, (i + 1) * dt) for i, w in enumerate(words)]
+        weights: List[float] = []
+        for w in words:
+            base = max(2.0, float(len(re.sub(r"[^\w\u0900-\u097f]", "", w))))
+            pause = 2.5 if w.endswith((",", ";", ":")) else (4.0 if w.endswith((".", "!", "?")) else 0.0)
+            weights.append(base + pause)
+        total_w = sum(weights)
+        t = 0.0
+        out: List[WordTimestamp] = []
+        for w, wt in zip(words, weights):
+            dt = duration * (wt / total_w)
+            out.append(WordTimestamp(w, t, t + dt))
+            t += dt
+        return out
