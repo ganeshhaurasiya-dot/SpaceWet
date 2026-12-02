@@ -138,23 +138,42 @@ class VisualsEngine:
         width = 1080 if target_aspect == "9:16" else 1920
         height = 1920 if target_aspect == "9:16" else 1080
 
-        # 0. Character Presenter: Guaranteed talking narrator video for opening Hook (Scene 1),
+        # 0. Character Presenter: Guaranteed real talking narrator video for opening Hook (Scene 1),
         # closing Call To Action (Scene 6/last scene), and any scene specifying character_presenter.
         is_narrator_scene = (visual_type == "character_presenter") or (scene_id in [1, 6] and sub_index == 1)
         if is_narrator_scene and sub_index == 1 and audio_path and audio_path.exists():
-            coach_img = Path("assets/characters/coach_marcus.jpg")
             voice = getattr(self.config.sound, "tts_voice", "")
-            if "Swara" in voice or "Neerja" in voice or "female" in voice.lower():
-                if Path("assets/characters/coach_maya.jpg").exists():
-                    coach_img = Path("assets/characters/coach_maya.jpg")
+            is_female_voice = any(k in voice.lower() for k in ["swara", "neerja", "female"])
 
-            if coach_img.exists():
+            # Prefer real 1080x1920 MP4 narrator video over static portrait image
+            if is_female_voice:
+                candidates = [
+                    Path("assets/characters/narrator_female.mp4"),
+                    Path("assets/characters/coach_maya.mp4"),
+                    Path("assets/characters/coach_maya.jpg"),
+                ]
+                avatar_key = "maya"
+                badge_name = "COACH MAYA"
+                badge_role = "Elite Fitness & Mobility"
+            else:
+                candidates = [
+                    Path("assets/characters/narrator_male.mp4"),
+                    Path("assets/characters/coach_marcus.mp4"),
+                    Path("assets/characters/coach_marcus.jpg"),
+                ]
+                avatar_key = "marcus"
+                badge_name = "COACH MARCUS"
+                badge_role = "Functional Health Coach"
+
+            coach_media = next((p for p in candidates if p.exists()), None)
+
+            if coach_media is not None:
                 dest_vid = output_dir / f"scene_{scene_id}_{sub_index}_presenter.mp4"
+                # Vary clip start offset per scene so opening hook and closing CTA show distinct motion
+                offset_map = {1: 0.0, 5: 2.5, 6: 4.8}
+                start_offset = offset_map.get(scene_id, float((scene_id * 1.5) % 5.0))
                 try:
-                    avatar_key = "maya" if "maya" in coach_img.name.lower() else "marcus"
-                    presenter = CharacterPresenter(coach_img, avatar_key=avatar_key)
-                    badge_name = "COACH MAYA" if avatar_key == "maya" else "COACH MARCUS"
-                    badge_role = "Elite Fitness & Mobility" if avatar_key == "maya" else "Functional Health Coach"
+                    presenter = CharacterPresenter(coach_media, avatar_key=avatar_key)
                     presenter.render_talking_clip(
                         audio_path=audio_path,
                         dest_video_path=dest_vid,
@@ -165,15 +184,21 @@ class VisualsEngine:
                         layout="full",
                         badge_name=badge_name,
                         badge_role=badge_role,
+                        start_offset_sec=start_offset,
                     )
                     self.used_clip_ids_in_run.add(f"presenter_{scene_id}_{sub_index}")
+                    source_tag = (
+                        f"narrator_video:{coach_media.name}"
+                        if coach_media.suffix.lower() in [".mp4", ".mov", ".webm"]
+                        else f"character_presenter:{coach_media.name}"
+                    )
                     return VisualSubClip(
                         scene_id=scene_id,
                         sub_index=sub_index,
                         file_path=dest_vid,
                         visual_type="video",
                         duration=duration,
-                        source="character_presenter",
+                        source=source_tag,
                         keywords=keywords,
                     )
                 except Exception as e:
@@ -465,8 +490,9 @@ class VisualsEngine:
         draw.rectangle([margin_x, margin_y, margin_x + box_w, margin_y + box_h], outline=accent_color, width=2)
 
         # Content rendering
-        font_large = self._get_font(84 if target_aspect == "9:16" else 68)
-        font_medium = self._get_font(42 if target_aspect == "9:16" else 36)
+        is_devanagari = any("\u0900" <= c <= "\u097f" for c in text)
+        font_large = self._get_font(84 if target_aspect == "9:16" else 68, devanagari=is_devanagari)
+        font_medium = self._get_font(42 if target_aspect == "9:16" else 36, devanagari=is_devanagari)
 
         if card_type == "stat_card":
             # Extract numbers like 1971, $500B, 90%, etc.
@@ -498,17 +524,28 @@ class VisualsEngine:
 
         img.save(dest_path, "PNG")
 
-    def _get_font(self, size: int) -> ImageFont.FreeTypeFont:
-        fonts = [
-            "/System/Library/Fonts/Supplemental/DevanagariMT.ttc",
-            "/System/Library/Fonts/Kohinoor.ttc",
-            "Devanagari MT",
-            "Kohinoor Devanagari",
-            "Impact",
-            "Arial Bold",
-            "Helvetica Bold",
-            "DejaVuSans-Bold",
-        ]
+    def _get_font(self, size: int, devanagari: bool = False) -> ImageFont.FreeTypeFont:
+        if devanagari:
+            fonts = [
+                "/System/Library/Fonts/Supplemental/DevanagariMT.ttc",
+                "/System/Library/Fonts/Kohinoor.ttc",
+                "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf",
+                "Devanagari MT",
+                "Kohinoor Devanagari",
+                "DejaVuSans-Bold",
+            ]
+        else:
+            fonts = [
+                "/System/Library/Fonts/Supplemental/Impact.ttf",
+                "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+                "/System/Library/Fonts/Helvetica.ttc",
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                "Impact",
+                "Arial Bold",
+                "Helvetica Bold",
+                "DejaVuSans-Bold",
+            ]
         for f in fonts:
             try:
                 return ImageFont.truetype(f, size)

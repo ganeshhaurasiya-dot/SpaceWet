@@ -61,14 +61,18 @@ AVATAR_PROFILES = {
 
 
 class CharacterPresenter:
-    def __init__(self, character_image_path: Path, avatar_key: str = "marcus"):
-        self.char_img_path = Path(character_image_path)
+    def __init__(self, character_media_path: Path, avatar_key: str = "marcus"):
+        self.char_media_path = Path(character_media_path)
         self.avatar_key = avatar_key.lower()
         self.profile = AVATAR_PROFILES.get(self.avatar_key, AVATAR_PROFILES["marcus"])
 
-        if not self.char_img_path.exists():
-            raise FileNotFoundError(f"Character image not found: {character_image_path}")
-        self.base_portrait = Image.open(self.char_img_path).convert("RGB")
+        if not self.char_media_path.exists():
+            raise FileNotFoundError(f"Character media not found: {character_media_path}")
+
+        self.is_video_source = self.char_media_path.suffix.lower() in [".mp4", ".mov", ".webm", ".mkv"]
+        self.base_portrait: Optional[Image.Image] = None
+        if not self.is_video_source:
+            self.base_portrait = Image.open(self.char_media_path).convert("RGB")
 
     def _extract_audio_envelope(self, wav_path: Path, fps: int = 30) -> np.ndarray:
         """Extracts RMS amplitude per video frame from a WAV audio file."""
@@ -128,18 +132,18 @@ class CharacterPresenter:
         badge_name: Optional[str] = None,
         badge_role: Optional[str] = None,
         background_broll: Optional[Path] = None,
+        start_offset_sec: float = 0.0,
     ) -> Path:
         """
         Renders a cinematic, audio-reactive MP4 video of the presenter.
-        Uses smooth Ken Burns push-in, voice-reactive micro-emphasis pulses,
-        natural breathing sway, and a studio HUD badge with animated audio waveform equalizer.
-        Zero facial cutting or artificial warping.
+        - If given a real narrator MP4 video: streams real video frames seamlessly, applies
+          optional framing/PIP/split layout, and overlays the live studio HUD badge + audio-reactive equalizer.
+        - If given a fallback static portrait image: applies clean Ken Burns push-in, breathing sway,
+          audio-reactive emphasis pulse, and studio HUD equalizer without artificial facial distortion.
         """
         badge_name = badge_name or self.profile["name"]
         badge_role = badge_role or self.profile["role"]
         accent_color = self.profile.get("accent_color", (255, 120, 30))
-        mouth_ratio = self.profile.get("mouth_ratio", 0.372)
-        eye_ratio = self.profile.get("eye_ratio", 0.295)
 
         dest_video_path.parent.mkdir(parents=True, exist_ok=True)
         envelope = self._extract_audio_envelope(audio_path, fps=fps)
@@ -152,11 +156,6 @@ class CharacterPresenter:
             envelope = padded
         else:
             envelope = envelope[:total_frames]
-
-        # Prepare base portrait slightly oversampled for smooth camera moves
-        oversample_w = int(width * 1.08)
-        oversample_h = int(height * 1.08)
-        base_portrait = self._prepare_portrait(oversample_w, oversample_h)
 
         # Optional background broll image if in PIP or split layout
         bg_img = None
@@ -178,20 +177,82 @@ class CharacterPresenter:
         font_badge_title = self._get_font(34)
         font_badge_sub = self._get_font(22)
 
+        if self.is_video_source:
+            # Real narrator video path
+            src_frames: List[Image.Image] = []
+            reader = imageio.get_reader(str(self.char_media_path))
+            try:
+                meta = reader.get_meta_data()
+                src_fps = float(meta.get("fps", fps) or fps)
+                start_frame_idx = int(max(0.0, start_offset_sec) * src_fps)
+                needed_src_frames = max(total_frames, int(duration_sec * src_fps) + 2)
+                for idx, raw_frame in enumerate(reader):
+                    if idx < start_frame_idx:
+                        continue
+                    pil_f = Image.fromarray(raw_frame).convert("RGB")
+                    if pil_f.size != (width, height):
+                        pil_f = self._fit_image(pil_f, width, height)
+                    src_frames.append(pil_f)
+                    if len(src_frames) >= needed_src_frames:
+                        break
+            finally:
+                reader.close()
+
+            if not src_frames:
+                raise RuntimeError(f"Could not decode frames from narrator video: {self.char_media_path}")
+
+            n_src = len(src_frames)
+            for f in range(total_frames):
+                t_sec = f / fps
+                env_val = float(envelope[f])
+                # Ping-pong or seamless wrap if video clip is shorter than target scene duration
+                cycle_pos = f % (2 * n_src) if n_src > 1 else 0
+                src_idx = cycle_pos if cycle_pos < n_src else (2 * n_src - 1 - cycle_pos)
+                frame = src_frames[src_idx].copy()
+
+                if layout == "pip" and bg_img:
+                    composite = self._composite_pip(frame, bg_img, width, height, accent_color)
+                elif layout == "split" and bg_img:
+                    composite = self._composite_split(frame, bg_img, width, height, accent_color)
+                else:
+                    composite = frame
+                    self._draw_presenter_badge(
+                        composite,
+                        badge_name,
+                        badge_role,
+                        font_badge_title,
+                        font_badge_sub,
+                        width,
+                        height,
+                        accent_color,
+                        env_val=env_val,
+                        t_sec=t_sec,
+                    )
+
+                writer.append_data(np.array(composite))
+
+            writer.close()
+            return dest_video_path
+
+        # Fallback clean portrait animation path (zero facial distortion or fake oval blinks)
+        oversample_w = int(width * 1.08)
+        oversample_h = int(height * 1.08)
+        base_portrait = self._prepare_portrait(oversample_w, oversample_h)
+
         for f in range(total_frames):
             t_sec = f / fps
             env_val = float(envelope[f])
 
-            # 1. Camera Movement: Slow cinematic push-in (Ken Burns) + energy punch on spoken emphasis
+            # 1. Camera Movement: Slow cinematic push-in (Ken Burns) + subtle speech-reactive pulse
             progress = f / max(1, total_frames - 1)
-            base_zoom = 1.0 + (progress * 0.035)
-            speech_punch = env_val * 0.015  # Subtle, energetic punch on loud words
+            base_zoom = 1.0 + (progress * 0.04)
+            speech_punch = env_val * 0.012
             current_zoom = base_zoom + speech_punch
 
-            # 2. Organic breathing & speech nodding
-            speech_nod = int(env_val * 2.2)
-            breath_y = math.sin(t_sec * 2.2) * 4.0 + speech_nod
-            sway_x = math.sin(t_sec * 1.6) * 3.0
+            # 2. Organic breathing & gentle sway
+            speech_nod = int(env_val * 2.0)
+            breath_y = math.sin(t_sec * 2.2) * 3.5 + speech_nod
+            sway_x = math.sin(t_sec * 1.5) * 2.5
 
             cw = int(width / current_zoom)
             ch = int(height / current_zoom)
@@ -203,17 +264,7 @@ class CharacterPresenter:
             cropped = base_portrait.crop((cl, ct, cl + cw, ct + ch))
             frame = cropped.resize((width, height), Image.Resampling.BILINEAR)
 
-            # 3. Realistic Audio-Reactive Lip Movement (Elastic Soft Morph)
-            frame_arr = np.array(frame, dtype=np.float32)
-            frame_arr = self._morph_lips(frame_arr, env_val, t_sec, width, height, mouth_ratio)
-            frame = Image.fromarray(frame_arr.astype(np.uint8))
-
-            # 4. Natural Soft Eye Blink (every ~105 frames for 3 frames)
-            is_blinking = (f % 105) in [0, 1, 2]
-            if is_blinking:
-                self._draw_soft_eye_blink(frame, width, height, eye_ratio)
-
-            # 5. Composite based on layout
+            # 3. Composite based on layout
             if layout == "pip" and bg_img:
                 composite = self._composite_pip(frame, bg_img, width, height, accent_color)
             elif layout == "split" and bg_img:
@@ -433,17 +484,29 @@ class CharacterPresenter:
         draw.line([(0, split_y), (w, split_y)], fill=accent_color, width=4)
         return canvas
 
-    def _get_font(self, size: int) -> ImageFont.FreeTypeFont:
-        fonts = [
-            "/System/Library/Fonts/Supplemental/DevanagariMT.ttc",
-            "/System/Library/Fonts/Kohinoor.ttc",
-            "Devanagari MT",
-            "Kohinoor Devanagari",
-            "Impact",
-            "Arial Bold",
-            "Helvetica Bold",
-            "DejaVuSans-Bold",
-        ]
+    def _get_font(self, size: int, text: str = "") -> ImageFont.FreeTypeFont:
+        has_devanagari = any("\u0900" <= c <= "\u097f" for c in text)
+        if has_devanagari:
+            fonts = [
+                "/System/Library/Fonts/Supplemental/DevanagariMT.ttc",
+                "/System/Library/Fonts/Kohinoor.ttc",
+                "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf",
+                "Devanagari MT",
+                "Kohinoor Devanagari",
+                "DejaVuSans-Bold",
+            ]
+        else:
+            fonts = [
+                "/System/Library/Fonts/Supplemental/Impact.ttf",
+                "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+                "/System/Library/Fonts/Helvetica.ttc",
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                "Impact",
+                "Arial Bold",
+                "Helvetica Bold",
+                "DejaVuSans-Bold",
+            ]
         for f in fonts:
             try:
                 return ImageFont.truetype(f, size)

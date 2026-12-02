@@ -12,6 +12,7 @@ data/youtube_token.json
 temp/
 temp_assembly/
 *.mp4
+!assets/characters/*.mp4
 *.wav
 *.aiff
 
