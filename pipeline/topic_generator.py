@@ -194,6 +194,13 @@ class TopicGenerator:
 
         recent_history = [item.get("topic", "") for item in self.history.get("topics", [])[-20:] if item.get("topic")]
         recent_clause = f"\nDO NOT repeat or closely paraphrase any of these recently used topics: {recent_history}\n" if recent_history else ""
+        niche_scope = ""
+        if niche in ("fitness", "health", "diet"):
+            niche_scope = (
+                "\n6. Cover a diverse mix of high-demand subtopics across the 10 ideas—specifically include "
+                "healthy weight gain & clean bulking, lean muscle gain & hypertrophy, disease prevention "
+                "(diabetes, heart health, fatty liver, high BP, immunity, gut & metabolic health), fat loss, and longevity."
+            )
 
         prompt = f"""You are an elite YouTube strategist. Generate 10 specific, viral topic candidates for a faceless YouTube Shorts channel in the '{niche}' niche.
 
@@ -206,7 +213,7 @@ CRITICAL RULES:
    - Secret ("The classified room inside...")
    - "What happens if" ("What happens if you never sleep for 72 hours...")
 3. Score each 1-10 on: curiosity, novelty, visual_potential, niche_fit.
-4. Calculate total_score = curiosity + novelty + visual_potential + niche_fit (max 40).{lang_note}{recent_clause}
+4. Calculate total_score = curiosity + novelty + visual_potential + niche_fit (max 40).{lang_note}{niche_scope}{recent_clause}
 
 Return ONLY a valid JSON array of 10 objects matching:
 [
@@ -318,6 +325,11 @@ Return ONLY a valid JSON array of 10 objects matching:
                 {"topic": "The 1 Drink That Melts Visceral Belly Fat While You Sleep", "formula": "secret", "cur": 10, "nov": 9, "vis": 8, "fit": 10, "angle": "Apple cider vinegar and AMPK activation"},
                 {"topic": "The Vegetarian Athlete Who Outlifted World Champions", "formula": "contradiction", "cur": 9, "nov": 9, "vis": 9, "fit": 9, "angle": "Plant protein bioavailability kinetics"},
                 {"topic": "What Happens When You Cut Sugar For Exactly 14 Days", "formula": "what_happens_if", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Insulin sensitivity and dopamine recalibration"},
+                {"topic": "Why Skinny Hardgainers Fail To Gain Weight Even Eating 3000 Calories", "formula": "question", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Liquid calorie surplus and digestive enzyme assimilation"},
+                {"topic": "3 Compound Exercises That Trigger 2x Faster Muscle Gain", "formula": "number_list", "cur": 10, "nov": 8, "vis": 10, "fit": 10, "angle": "Mechanical tension and multi-joint hypertrophy"},
+                {"topic": "The 5-Minute Homemade Weight Gain Shake With 800 Clean Calories", "formula": "secret", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Oats banana peanut butter clean lean bulk"},
+                {"topic": "Why Lifting Lighter Weights To Failure Builds Just As Much Muscle", "formula": "contradiction", "cur": 9, "nov": 9, "vis": 9, "fit": 10, "angle": "High-threshold motor unit recruitment"},
+                {"topic": "What Happens To Your Heart Disease Risk If You Strength Train Weekly", "formula": "what_happens_if", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Vascular endothelial repair and blood pressure control"},
             ],
             "health": [
                 {"topic": "Why Seed Oils Destroy Your Gut Microbiome In 48 Hours", "formula": "question", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Linoleic acid peroxidation"},
@@ -330,6 +342,11 @@ Return ONLY a valid JSON array of 10 objects matching:
                 {"topic": "The Secret Mineral That 80% Of Adults Are Lacking", "formula": "secret", "cur": 9, "nov": 8, "vis": 8, "fit": 10, "angle": "Magnesium glycinate ATP synthesis"},
                 {"topic": "What Happens If You Drink One Gallon Of Water Daily", "formula": "what_happens_if", "cur": 8, "nov": 7, "vis": 8, "fit": 10, "angle": "Hyponatremia vs renal filtration"},
                 {"topic": "The 90-Year-Old Athlete With Arteries Of A 20-Year-Old", "formula": "contradiction", "cur": 9, "nov": 9, "vis": 8, "fit": 9, "angle": "Arterial elasticity and nitric oxide"},
+                {"topic": "3 Silent Early Signs Of Type 2 Diabetes People Ignore For Years", "formula": "number_list", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Post-meal fatigue, acanthosis nigricans, insulin resistance"},
+                {"topic": "How 15 Minutes Of Sunlight Prevents 5 Major Chronic Diseases", "formula": "question", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Vitamin D3 immune modulation and bone density"},
+                {"topic": "The Japanese Disease Prevention Habit That Extends Lifespan By 10 Years", "formula": "secret", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Hara hachi bu cellular autophagy and polyphenol intake"},
+                {"topic": "What Happens To Your Arteries When You Eat Garlic And Turmeric Daily", "formula": "what_happens_if", "cur": 10, "nov": 8, "vis": 9, "fit": 10, "angle": "Allicin vasodilation and curcumin anti-inflammatory action"},
+                {"topic": "Why Underweight Adults Actually Face Higher Chronic Disease Risk", "formula": "contradiction", "cur": 9, "nov": 10, "vis": 8, "fit": 10, "angle": "Sarcopenia, bone loss, and immune deficiency"},
             ],
             "crime": [
                 {"topic": "Why Not A Single Alarm Triggered During The Antwerp Diamond Heist", "formula": "question", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Infrared sensor insulation and lock simulation"},
@@ -397,11 +414,34 @@ Return ONLY a valid JSON array of 10 objects matching:
             {"topic": "Magnesium Ki Kami Ke 4 Lakshan Jo 80 Percent Log Ignore Karte Hain", "formula": "number_list", "cur": 10, "nov": 8, "vis": 9, "fit": 10, "angle": "Muscle twitches, anxiety, and ATP synthesis deficit"},
             {"topic": "Deadlift Lagate Waqt Lower Back Ko Safe Rakhne Ka Master Rule", "formula": "secret", "cur": 9, "nov": 8, "vis": 9, "fit": 10, "angle": "Intra-abdominal pressure and lat engagement"},
             {"topic": "Chia Seeds Aur Flax Seeds Khane Ka Sahi Tarika", "formula": "secret", "cur": 9, "nov": 8, "vis": 8, "fit": 10, "angle": "Soluble mucilage fiber and omega 3 grinding rule"},
+            # Weight Gain & Healthy Bulking
+            {"topic": "Patle Logon Ke Liye Healthy Weight Gain Karne Ka 3-Step Formula", "formula": "number_list", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Caloric surplus, liquid calories, and strength training"},
+            {"topic": "Weight Gain Shake: 800 Calories Wala Desi Homemade Mass Gainer", "formula": "secret", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Oats, banana, peanut butter, and dates without sugar"},
+            {"topic": "Zyada Khane Ke Baad Bhi Aapka Weight Gain Kyun Nahi Ho Raha", "formula": "question", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Poor gut absorption, NEAT burn, and missing protein"},
+            {"topic": "Dirty Bulk Vs Lean Bulk: Pet Nahi Sirf Muscle Weight Gain Kaise Karein", "formula": "contradiction", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "300-calorie clean surplus for lean tissue growth"},
+            {"topic": "30 Din Rozana Kela Aur Doodh Khane Se Weight Gain Par Asar", "formula": "what_happens_if", "cur": 10, "nov": 8, "vis": 9, "fit": 10, "angle": "Glycogen replenishment and healthy potassium-rich mass"},
+            # Muscle Gain & Hypertrophy
+            {"topic": "Pure Vegetarian Diet Se Tezi Se Muscle Gain Karne Ke 4 Foods", "formula": "number_list", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Paneer, soya chunks, moong dal, and whey amino completeness"},
+            {"topic": "Gym Jaakar Bhi Muscle Gain Nahi Ho Raha To Ye 3 Galtiyan Band Karo", "formula": "contradiction", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Junk volume, under-sleeping, and low progressive overload"},
+            {"topic": "Muscle Gain Ke Liye Din Me Kitna Protein Lena Jaruri Hai", "formula": "question", "cur": 10, "nov": 8, "vis": 9, "fit": 10, "angle": "1.6g to 2.2g per kg leucine threshold and MPS timing"},
+            {"topic": "Neend Puri Na Hone Se Muscle Gain Kyun Ruk Jata Hai", "formula": "question", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Testosterone drop, elevated cortisol, and myofibrillar repair"},
+            {"topic": "Skinny Fat Body Ko Muscular Physique Me Badalne Ka Master Plan", "formula": "secret", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Body recomposition with resistance training and protein"},
+            # Disease Prevention & Long-Term Health
+            {"topic": "Diabetes Se Hamesha Bachne Ke Liye Khane Ka Ye 1 Order Rule Follow Karo", "formula": "secret", "cur": 10, "nov": 10, "vis": 9, "fit": 10, "angle": "Fiber first, protein second, carbs last to blunt glucose spike"},
+            {"topic": "Heart Attack Aur Artery Blockage Rokne Wale 3 Natural Habits", "formula": "number_list", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Omega-3, nitric oxide greens, and Zone-2 cardio"},
+            {"topic": "Fatty Liver Ko Bina Dawai Reverse Karne Ke 3 Daily Habits", "formula": "number_list", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Fructose elimination, black coffee polyphenols, and walking"},
+            {"topic": "High Blood Pressure Naturally Control Karne Ka 5-Minute Breathing Hack", "formula": "secret", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Slow nasal cadence and potassium-rich diet"},
+            {"topic": "Disease Prevention: Roz 15 Minute Dhoop Aur Walk 10 Bimariyan Dur Rakhti Hai", "formula": "what_happens_if", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Vitamin D3 immune activation and cardiovascular longevity"},
+            {"topic": "Joint Pain Aur Arthritis Se Bachne Ke Liye 3 Anti-Inflammatory Foods", "formula": "number_list", "cur": 9, "nov": 9, "vis": 9, "fit": 10, "angle": "Turmeric curcumin, omega-3, and collagen synthesis"},
+            {"topic": "Vitamin B12 Aur D3 Ki Kami Se Kaun Si 4 Gambhir Bimariyan Hoti Hain", "formula": "question", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Nerve damage, chronic fatigue, and weak bone prevention"},
+            {"topic": "Immune System Ko Rock-Solid Banane Ka Morning Kadha Aur Habit", "formula": "secret", "cur": 9, "nov": 8, "vis": 9, "fit": 10, "angle": "Ginger, tulsi, turmeric, and Vitamin C antioxidant defense"},
         ]
 
         lang = getattr(self.config.channel, "language", "en")
         if lang == "hinglish" and niche in ["fitness", "health", "diet"]:
             niche_list = HINGLISH_FITNESS_ANGLES
+        elif niche == "diet":
+            niche_list = SEED_ANGLES["fitness"] + SEED_ANGLES["health"]
         else:
             niche_list = SEED_ANGLES.get(niche, SEED_ANGLES["finance"])
         candidates = []

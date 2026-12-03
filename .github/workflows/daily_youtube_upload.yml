@@ -50,14 +50,14 @@ name: Daily YouTube Shorts Automation
       speed:
         description: 'Voiceover speed rate'
         required: false
-        default: '+35%'
+        default: '+18%'
         type: choice
         options:
+          - '+18%'
+          - '+25%'
+          - '+30%'
           - '+35%'
           - '+40%'
-          - '+30%'
-          - '+25%'
-          - '+18%'
       privacy:
         description: 'YouTube privacy status'
         required: true
@@ -110,7 +110,7 @@ jobs:
           NICHE="${{ github.event.inputs.niche || 'fitness' }}"
           LANG="${{ github.event.inputs.language || 'hinglish' }}"
           VOICE="${{ github.event.inputs.voice || 'swara' }}"
-          SPEED="${{ github.event.inputs.speed || '+35%' }}"
+          SPEED="${{ github.event.inputs.speed || '+18%' }}"
           CUSTOM_TOPIC="${{ github.event.inputs.topic || '' }}"
 
           UPLOAD_FLAG=""

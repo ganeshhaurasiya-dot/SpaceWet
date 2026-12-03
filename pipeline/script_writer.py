@@ -229,7 +229,121 @@ Return ONLY a valid JSON object matching this exact schema:
         t_low = clean_topic.lower()
 
         if lang == "hinglish":
-            if any(w in t_low for w in ["gym", "workout", "squat", "deadlift", "biceps", "chest", "muscle", "lifting", "heavy"]):
+            if any(w in t_low for w in ["weight gain", "vajan badh", "bulk", "mass gainer", "hardgainer", "patle"]):
+                scenes = [
+                    SceneItem(
+                        id=1,
+                        narration="Bahut khana khane ke baad bhi weight gain nahi ho raha boss? To aap calorie surplus aur absorption ka main rule miss kar rahe ho!",
+                        visual_keywords=["muscular male athletic fitness coach presenter", "high calorie healthy food bowl", "fitness transformation weight gain"],
+                        visual_type="character_presenter",
+                        mood="tense",
+                        emphasis_words=["weight gain", "calorie surplus", "boss"],
+                        est_duration_sec=7.2,
+                    ),
+                    SceneItem(
+                        id=2,
+                        narration="Patle logon ka fast metabolism aur NEAT extra calories turant burn kar deta hai, aur junk food se sirf belly fat badhta hai.",
+                        visual_keywords=["metabolism energy chart glowing", "healthy oats banana smoothie", "lean muscle anatomy 3d"],
+                        visual_type="stat_card",
+                        mood="mysterious",
+                        emphasis_words=["metabolism", "lean bulk"],
+                        est_duration_sec=7.8,
+                    ),
+                    SceneItem(
+                        id=3,
+                        narration="Clean weight gain ke liye roz 300 se 500 extra calories liquid smoothies se lo: oats, kela, peanut butter aur doodh mix karke.",
+                        visual_keywords=["banana peanut butter oats smoothie", "glass nutritious protein shake", "healthy nutrition meal prep"],
+                        visual_type="image",
+                        mood="exciting",
+                        emphasis_words=["300 se 500 calories", "liquid smoothies"],
+                        est_duration_sec=8.0,
+                    ),
+                    SceneItem(
+                        id=4,
+                        narration="Saath me hafte me 4 din compound strength training karo aur har kg bodyweight par 1.6 gram protein zaroor lo.",
+                        visual_keywords=["muscular athlete compound barbell squats", "clean protein paneer eggs plate", "gym workout intensity"],
+                        visual_type="text_card",
+                        mood="exciting",
+                        emphasis_words=["strength training", "1.6 gram protein"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=5,
+                        narration="Sirf 30 din ye clean surplus follow karo, aapka healthy weight aur solid muscle mass dono tezi se badhega.",
+                        visual_keywords=["muscular athletic physique gym mirror", "fitness coach confident smiling", "healthy strong athlete"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["healthy weight", "solid muscle"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=6,
+                        narration="Aapka current weight kitna hai aur target kya hai? Niche comment me likho aur daily fitness hacks ke liye follow karo!",
+                        visual_keywords=["muscular male coach thumbs up camera", "gym motivation high energy", "follow subscribe alert"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["comment", "follow karo"],
+                        est_duration_sec=7.0,
+                    ),
+                ]
+            elif any(w in t_low for w in ["disease", "bimari", "diabetes", "heart", "artery", "blood pressure", "immune", "immunity", "arthritis", "joint", "vitamin b12"]):
+                scenes = [
+                    SceneItem(
+                        id=1,
+                        narration=f"Kya aapko pata hai ki 80 percent chronic bimariyan galat daily lifestyle se shuru hoti hain boss, aur inhe naturally roka ja sakta hai!",
+                        visual_keywords=["fitness coach athletic presenter", "healthy human heart circulation 3d", "preventive health science"],
+                        visual_type="character_presenter",
+                        mood="tense",
+                        emphasis_words=["80 percent", "prevent", "boss"],
+                        est_duration_sec=7.4,
+                    ),
+                    SceneItem(
+                        id=2,
+                        narration=f"Blood sugar spikes, silent inflammation aur kamzor immunity slowly heart, liver aur nerves ko damage karte rehte hain.",
+                        visual_keywords=["blood glucose monitor levels", "cellular inflammation 3d biology", "healthy arteries blood flow"],
+                        visual_type="stat_card",
+                        mood="mysterious",
+                        emphasis_words=["blood sugar", "inflammation"],
+                        est_duration_sec=7.8,
+                    ),
+                    SceneItem(
+                        id=3,
+                        narration=f"Clinical studies dikhati hain ki khane me pehle fiber salad, phir protein aur end me carbs lene se glucose spike 40 percent kam hota hai.",
+                        visual_keywords=["fresh colorful vegetable salad bowl", "clean balanced nutrition plate", "blood sugar curve stable graph"],
+                        visual_type="image",
+                        mood="exciting",
+                        emphasis_words=["fiber salad", "40 percent kam"],
+                        est_duration_sec=8.2,
+                    ),
+                    SceneItem(
+                        id=4,
+                        narration=f"Roz 15 minute morning sunlight lo, haldi-omega foods add karo aur har meal ke baad 10 minute walk zaroor karo.",
+                        visual_keywords=["morning sunlight outdoor walk", "turmeric ginger healthy spices", "brisk walking park wellness"],
+                        visual_type="text_card",
+                        mood="exciting",
+                        emphasis_words=["morning sunlight", "10 minute walk"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=5,
+                        narration=f"Ye chhoti daily habits aapke heart, metabolism aur immunity ko saalon tak strong aur disease-free rakhti hain.",
+                        visual_keywords=["fitness coach smiling vibrant health", "active healthy lifestyle sunrise", "strong immune energy"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["heart", "disease-free"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=6,
+                        narration=f"Aap kis health goal par kaam kar rahe ho? Comment me batao aur daily science-backed prevention tips ke liye follow karo!",
+                        visual_keywords=["coach thumbs up camera gym", "healthy longevity motivation", "follow subscribe alert"],
+                        visual_type="character_presenter",
+                        mood="exciting",
+                        emphasis_words=["comment", "follow karo"],
+                        est_duration_sec=7.0,
+                    ),
+                ]
+            elif any(w in t_low for w in ["gym", "workout", "squat", "deadlift", "biceps", "chest", "muscle", "lifting", "heavy"]):
                 scenes = [
                     SceneItem(
                         id=1,
@@ -881,7 +995,9 @@ Return ONLY a valid JSON object matching this exact schema:
                     thumbnail_text="3 DESI FOODS CHARBI GAYAB",
                 )
 
-            if any(w in lower_t for w in ["fat loss", "weight loss", "belly fat", "charbi", "vajan"]):
+            if any(w in lower_t for w in ["fat loss", "weight loss", "belly fat", "charbi", "vajan"]) and not any(
+                g in lower_t for g in ["weight gain", "vajan badh", "badhta", "bulk", "mass gainer", "patle", "hardgainer"]
+            ):
                 return ScriptV2(
                     title="Pet Ki Ziddi Charbi Pighlane Ka Secret Rule",
                     hook="Hazaaro crunches lagane ke baad bhi belly fat kam nahi ho raha? Kyunki spot reduction ek massive lie hai boss!",
@@ -1902,7 +2018,7 @@ Return ONLY a valid JSON object matching this exact schema:
             )
 
         # ── 6c. Health & Fitness / Morning Coffee Routine ────────────────
-        if any(w in lower_t for w in ["health", "fitness", "coffee", "gym", "workout", "cortisol", "morning", "habit"]) or niche.lower() in ["health", "fitness"]:
+        if any(w in lower_t for w in ["coffee", "caffeine", "cortisol", "morning habit"]):
             return ScriptV2(
                 title="Why Drinking Coffee When You Wake Up Is Ruining Your Energy",
                 hook="Stop drinking coffee the second you open your eyes. You are silently sabotaging your morning energy and spiking stubborn belly fat.",

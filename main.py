@@ -92,7 +92,7 @@ def parse_arguments() -> argparse.Namespace:
         "--speed",
         type=str,
         default=None,
-        help="Speech speed rate (e.g. '+35%', '+30%', '1.35'). Defaults to '+35%' for Shorts.",
+        help="Speech speed rate (e.g. '+18%', '+25%', '1.18'). Defaults to '+18%' for Shorts.",
     )
     parser.add_argument(
         "--ui",

@@ -56,12 +56,12 @@ class VoiceoverEngine:
     def _resolve_speed(self, format_type: str = "shorts") -> str:
         is_short = format_type.lower() == "shorts"
         configured = (
-            getattr(self.config.audio, "tts_speed_shorts", "+35%")
+            getattr(self.config.audio, "tts_speed_shorts", "+18%")
             if is_short
             else getattr(self.config.audio, "tts_speed_long", "+8%")
         )
         if not configured:
-            return "+35%" if is_short else "+8%"
+            return "+18%" if is_short else "+8%"
 
         s = str(configured).strip()
         if "%" in s:
@@ -72,7 +72,7 @@ class VoiceoverEngine:
             pct = int(round((val - 1.0) * 100))
             return f"+{pct}%" if pct >= 0 else f"{pct}%"
         except ValueError:
-            return "+35%" if is_short else "+8%"
+            return "+18%" if is_short else "+8%"
 
     def generate_scene_voiceovers(
         self,

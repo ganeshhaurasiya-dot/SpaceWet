@@ -50,7 +50,7 @@ class AudioConfig:
     pause_between_scenes_sec: float = 0.15
     tts_engine: str = "edge-tts"
     tts_voice: str = "hi-IN-SwaraNeural" # Default Indian female conversational voice
-    tts_speed_shorts: str = "+35%"
+    tts_speed_shorts: str = "+18%"
     tts_tempo_shorts: float = 1.25       # Pitch-preserving fast-speaking Shorts boost
     tts_speed_long: str = "+8%"
     tts_pitch: str = "+0Hz"
