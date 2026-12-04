@@ -52,6 +52,32 @@ class VisualsEngine:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.topic_gen = TopicGenerator(config)
         self.used_clip_ids_in_run: set = set()
+        self.presenter_clip_used: bool = False
+        self.used_presenter_media: set = set()
+        self.is_nutrition_or_lifestyle_run: bool = False
+
+    @staticmethod
+    def _is_nutrition_or_lifestyle(text: str) -> bool:
+        """Detects food, nutrition, kitchen, hydration, sleep, or disease-prevention topics."""
+        lower = text.lower()
+        nutrition_cues = [
+            "food", "foods", "nutrition", "diet", "kitchen", "meal", "eat", "khana", "khane",
+            "water", "paani", "drink", "peene", "coffee", "tea", "chai", "sugar", "chini",
+            "egg", "eggs", "ande", "protein", "paneer", "soya", "oats", "banana", "kela",
+            "shake", "smoothie", "peanut", "dahi", "chaas", "haldi", "jeera", "adrak",
+            "ghee", "apple cider", "vinegar", "weight gain", "vajan", "gut", "liver",
+            "digestion", "bloating", "diabetes", "blood pressure", "heart", "artery",
+            "cholesterol", "vitamin", "immune", "immunity", "disease", "bimari", "sleep",
+            "neend", "sunlight", "dhoop", "salad", "fruit", "breakfast", "fasting",
+        ]
+        workout_cues = [
+            "squat", "squats", "deadlift", "bench press", "dumbbell", "barbell",
+            "biceps", "triceps", "chest", "lifting", "lunges", "gym", "workout",
+            "pullup", "pushup", "calisthenics",
+        ]
+        n_hits = sum(1 for c in nutrition_cues if c in lower)
+        w_hits = sum(1 for c in workout_cues if c in lower)
+        return n_hits > 0 and n_hits >= w_hits
 
     def process_scenes_into_subclips(
         self,
@@ -68,6 +94,14 @@ class VisualsEngine:
         output_dir = output_dir or (Path(self.config.paths.output_dir) / "visuals")
         output_dir.mkdir(parents=True, exist_ok=True)
         self.used_clip_ids_in_run.clear()
+        self.presenter_clip_used = False
+        self.used_presenter_media.clear()
+
+        topic_blob = " ".join(
+            f"{getattr(s, 'caption_text', '') or getattr(s, 'narration', '')} {' '.join(getattr(s, 'visual_keywords', []))}"
+            for s in scenes
+        )
+        self.is_nutrition_or_lifestyle_run = self._is_nutrition_or_lifestyle(topic_blob)
 
         max_sec = self.config.video.max_seconds_per_visual  # e.g. 3.5s
         subclips: List[VisualSubClip] = []
@@ -103,7 +137,7 @@ class VisualsEngine:
                     visual_type=chosen_type,
                     keywords=sub_keywords,
                     duration=seg_duration,
-                    scene_text=getattr(scene, "narration", ""),
+                    scene_text=(getattr(scene, "caption_text", None) or getattr(scene, "narration", "")),
                     target_aspect=target_aspect,
                     output_dir=output_dir,
                     audio_path=audio_path,
@@ -138,79 +172,96 @@ class VisualsEngine:
         width = 1080 if target_aspect == "9:16" else 1920
         height = 1920 if target_aspect == "9:16" else 1080
 
-        # 0. Character Presenter: Guaranteed real talking narrator video for opening Hook (Scene 1),
-        # closing Call To Action (Scene 6/last scene), and any scene specifying character_presenter.
-        is_narrator_scene = (visual_type == "character_presenter") or (scene_id in [1, 6] and sub_index == 1)
-        if is_narrator_scene and sub_index == 1 and audio_path and audio_path.exists():
-            voice = getattr(self.config.sound, "tts_voice", "")
-            is_female_voice = any(k in voice.lower() for k in ["swara", "neerja", "female"])
+        # 0. Character Presenter / Hook Host Clip:
+        # Limit the bundled Coach Maya dumbbell-lunge overlay to AT MOST ONCE per video
+        # (2-3s opening hook only), and for nutrition/food/lifestyle topics prefer
+        # kitchen/lifestyle video or AI visuals instead of heavy dumbbell lunges.
+        is_hook_slot = (scene_id == 1 and sub_index == 1)
+        wants_presenter = (visual_type == "character_presenter") or is_hook_slot
+        is_nutrition_scene = self.is_nutrition_or_lifestyle_run or self._is_nutrition_or_lifestyle(
+            f"{query} {scene_text}"
+        )
 
-            # Prefer real 1080x1920 MP4 narrator video over static portrait image
-            if is_female_voice:
-                candidates = [
-                    Path("assets/characters/narrator_female.mp4"),
-                    Path("assets/characters/coach_maya.mp4"),
-                    Path("assets/characters/coach_maya.jpg"),
-                ]
-                avatar_key = "maya"
-                badge_name = "COACH MAYA"
-                badge_role = "Elite Fitness & Mobility"
-            else:
-                candidates = [
-                    Path("assets/characters/narrator_male.mp4"),
-                    Path("assets/characters/coach_marcus.mp4"),
-                    Path("assets/characters/coach_marcus.jpg"),
-                ]
-                avatar_key = "marcus"
-                badge_name = "COACH MARCUS"
-                badge_role = "Functional Health Coach"
+        if wants_presenter and sub_index == 1 and audio_path and audio_path.exists():
+            # For nutrition/food videos, prefer a kitchen/lifestyle video clip first instead of dumbbell lunges
+            if is_nutrition_scene:
+                lifestyle_kw = [f"{keywords[0]} kitchen healthy lifestyle" if keywords else "healthy kitchen nutrition lifestyle"] + keywords
+                if self.config.pexels_api_key and requests:
+                    vid = self._fetch_pexels_video(scene_id, sub_index, lifestyle_kw, duration, target_aspect, output_dir)
+                    if vid:
+                        return vid
+                if self.config.pixabay_api_key and requests:
+                    vid = self._fetch_pixabay_video(scene_id, sub_index, lifestyle_kw, duration, target_aspect, output_dir)
+                    if vid:
+                        return vid
 
-            coach_media = next((p for p in candidates if p.exists()), None)
+            if not self.presenter_clip_used:
+                voice = getattr(self.config.sound, "tts_voice", "")
+                is_female_voice = any(k in voice.lower() for k in ["swara", "neerja", "female"])
 
-            if coach_media is not None:
-                dest_vid = output_dir / f"scene_{scene_id}_{sub_index}_presenter.mp4"
-                # Vary clip start offset per scene so opening hook and closing CTA show distinct motion
-                offset_map = {1: 0.0, 5: 2.5, 6: 4.8}
-                start_offset = offset_map.get(scene_id, float((scene_id * 1.5) % 5.0))
-                try:
-                    presenter = CharacterPresenter(coach_media, avatar_key=avatar_key)
-                    presenter.render_talking_clip(
-                        audio_path=audio_path,
-                        dest_video_path=dest_vid,
-                        duration_sec=duration,
-                        width=width,
-                        height=height,
-                        fps=self.config.video.fps,
-                        layout="full",
-                        badge_name=badge_name,
-                        badge_role=badge_role,
-                        start_offset_sec=start_offset,
-                    )
-                    self.used_clip_ids_in_run.add(f"presenter_{scene_id}_{sub_index}")
-                    source_tag = (
-                        f"narrator_video:{coach_media.name}"
-                        if coach_media.suffix.lower() in [".mp4", ".mov", ".webm"]
-                        else f"character_presenter:{coach_media.name}"
-                    )
-                    return VisualSubClip(
-                        scene_id=scene_id,
-                        sub_index=sub_index,
-                        file_path=dest_vid,
-                        visual_type="video",
-                        duration=duration,
-                        source=source_tag,
-                        keywords=keywords,
-                    )
-                except Exception as e:
-                    print(f"[Visuals] Warning: Presenter render failed: {e}. Falling back to AI image.")
+                # For nutrition/food topics, avoid heavy dumbbell-lunge narrator_female.mp4;
+                # prefer topic-matched lifestyle visual unless an explicit workout clip is appropriate.
+                if is_female_voice and is_nutrition_scene:
+                    coach_media = None
+                elif is_female_voice:
+                    candidates = [
+                        Path("assets/characters/narrator_female.mp4"),
+                        Path("assets/characters/coach_maya.mp4"),
+                        Path("assets/characters/coach_maya.jpg"),
+                    ]
+                    avatar_key = "maya"
+                    badge_name = "COACH MAYA"
+                    badge_role = "Elite Fitness & Mobility"
+                    coach_media = next((p for p in candidates if p.exists() and str(p) not in self.used_presenter_media), None)
+                else:
+                    candidates = [
+                        Path("assets/characters/narrator_male.mp4"),
+                        Path("assets/characters/coach_marcus.mp4"),
+                        Path("assets/characters/coach_marcus.jpg"),
+                    ]
+                    avatar_key = "marcus"
+                    badge_name = "COACH MARCUS"
+                    badge_role = "Functional Health Coach"
+                    coach_media = next((p for p in candidates if p.exists() and str(p) not in self.used_presenter_media), None)
 
-        # 1. AI-Generated Relevant Image (Pollinations AI Flux / SDXL)
-        # High quality visual uniquely matching the sentence narration
-        ai_clip = self._fetch_ai_image(scene_id, sub_index, keywords, scene_text, duration, target_aspect, output_dir)
-        if ai_clip:
-            return ai_clip
+                if coach_media is not None:
+                    dest_vid = output_dir / f"scene_{scene_id}_{sub_index}_presenter.mp4"
+                    start_offset = 0.0 if scene_id == 1 else float((scene_id * 1.5) % 5.0)
+                    try:
+                        presenter = CharacterPresenter(coach_media, avatar_key=avatar_key)
+                        presenter.render_talking_clip(
+                            audio_path=audio_path,
+                            dest_video_path=dest_vid,
+                            duration_sec=duration,
+                            width=width,
+                            height=height,
+                            fps=self.config.video.fps,
+                            layout="full",
+                            badge_name=badge_name,
+                            badge_role=badge_role,
+                            start_offset_sec=start_offset,
+                        )
+                        self.presenter_clip_used = True
+                        self.used_presenter_media.add(str(coach_media))
+                        self.used_clip_ids_in_run.add(f"presenter_{scene_id}_{sub_index}")
+                        source_tag = (
+                            f"narrator_video:{coach_media.name}"
+                            if coach_media.suffix.lower() in [".mp4", ".mov", ".webm"]
+                            else f"character_presenter:{coach_media.name}"
+                        )
+                        return VisualSubClip(
+                            scene_id=scene_id,
+                            sub_index=sub_index,
+                            file_path=dest_vid,
+                            visual_type="video",
+                            duration=duration,
+                            source=source_tag,
+                            keywords=keywords,
+                        )
+                    except Exception as e:
+                        print(f"[Visuals] Warning: Presenter render failed: {e}. Falling back to AI image.")
 
-        # 2. Stock Video (Pexels / Pixabay if API keys provided)
+        # 1. Stock Video (Pexels / Pixabay if API keys provided) for video scenes
         if visual_type == "video":
             if self.config.pexels_api_key and requests:
                 vid = self._fetch_pexels_video(scene_id, sub_index, keywords, duration, target_aspect, output_dir)
@@ -220,6 +271,12 @@ class VisualsEngine:
                 vid = self._fetch_pixabay_video(scene_id, sub_index, keywords, duration, target_aspect, output_dir)
                 if vid:
                     return vid
+
+        # 2. AI-Generated Relevant Image (Pollinations AI Flux / SDXL)
+        # High quality visual uniquely matching the sentence narration
+        ai_clip = self._fetch_ai_image(scene_id, sub_index, keywords, scene_text, duration, target_aspect, output_dir)
+        if ai_clip:
+            return ai_clip
 
         # 2b. Relatable Curated Niche Assets with Strict Anti-Duplication
         asset_rules = [
@@ -384,8 +441,14 @@ class VisualsEngine:
         orient = "portrait" if target_aspect == "9:16" else "landscape"
         for raw_kw in keywords[:3]:
             kw = self._sanitize_visual_query(raw_kw)
+            is_nutrition = self.is_nutrition_or_lifestyle_run or self._is_nutrition_or_lifestyle(kw)
             is_male = any(c in kw.lower() for c in ["male", "man", "guy", "biceps", "triceps", "chest", "squat", "deadlift"])
-            search_term = f"{kw} muscular athlete gym" if is_male else f"{kw} fitness workout"
+            if is_nutrition and not is_male:
+                search_term = f"{kw} kitchen healthy lifestyle" if "kitchen" not in kw.lower() else kw
+            elif is_male:
+                search_term = f"{kw} muscular athlete gym"
+            else:
+                search_term = f"{kw} fitness workout"
             try:
                 url = f"https://api.pexels.com/videos/search?query={urllib.parse.quote(search_term)}&per_page=8&orientation={orient}"
                 res = requests.get(url, headers={"Authorization": self.config.pexels_api_key}, timeout=10)
@@ -412,8 +475,14 @@ class VisualsEngine:
     ) -> Optional[VisualSubClip]:
         for raw_kw in keywords[:3]:
             kw = self._sanitize_visual_query(raw_kw)
+            is_nutrition = self.is_nutrition_or_lifestyle_run or self._is_nutrition_or_lifestyle(kw)
             is_male = any(c in kw.lower() for c in ["male", "man", "guy", "biceps", "triceps", "chest", "squat", "deadlift"])
-            search_term = f"{kw} muscular gym" if is_male else f"{kw} fitness"
+            if is_nutrition and not is_male:
+                search_term = f"{kw} kitchen healthy lifestyle" if "kitchen" not in kw.lower() else kw
+            elif is_male:
+                search_term = f"{kw} muscular gym"
+            else:
+                search_term = f"{kw} fitness"
             try:
                 url = f"https://pixabay.com/api/videos/?key={self.config.pixabay_api_key}&q={urllib.parse.quote(search_term)}&per_page=8"
                 res = requests.get(url, timeout=10)

@@ -43,7 +43,9 @@ class VideoConfig:
 
 @dataclass
 class AudioConfig:
-    music_volume: float = 0.10           # 8-12% under voice with auto-ducking
+    music_volume: float = 0.07           # ~ -23dB fallback multiplier under voice
+    music_db: float = -23.5              # Target BGM level (-22dB to -25dB, ducked under voiceover)
+    sfx_db: float = -18.0                # Subtle transition whoosh/pop level
     target_lufs: int = -16               # Normalize loudness to -16 LUFS
     fade_in_sec: float = 1.0
     fade_out_sec: float = 2.0
@@ -149,6 +151,8 @@ class AppConfig:
                     tts = a.get("tts", {})
                     cfg.audio = AudioConfig(
                         music_volume=float(a.get("music_volume", cfg.audio.music_volume)),
+                        music_db=float(a.get("music_db", cfg.audio.music_db)),
+                        sfx_db=float(a.get("sfx_db", cfg.audio.sfx_db)),
                         target_lufs=int(a.get("target_lufs", cfg.audio.target_lufs)),
                         fade_in_sec=float(a.get("fade_in_sec", cfg.audio.fade_in_sec)),
                         fade_out_sec=float(a.get("fade_out_sec", cfg.audio.fade_out_sec)),

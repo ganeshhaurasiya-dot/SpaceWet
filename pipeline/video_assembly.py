@@ -78,17 +78,17 @@ class VideoAssembler:
         self._concat_audio_clips([a.audio_path for a in scene_audios], concat_narration)
         total_audio_dur = sum(a.duration_sec for a in scene_audios)
 
-        # Step 4: Prepare background music bed with Skill 7 ducking + fade-in/fade-out
-        music_bed = background_music_path
+        # Step 4: Discover local royalty-free BGM track or synthesize warm musical bed
+        music_bed = background_music_path if (background_music_path and background_music_path.exists()) else self._find_royalty_free_music()
         if not music_bed or not music_bed.exists():
             music_bed = temp_dir / "ambient_music_bed.wav"
             self._generate_ambient_audio_bed(total_audio_dur + 1.5, music_bed, niche=self.config.channel.niche)
 
-        # Step 4b: Generate light sound effects (Skill 7: whoosh on transitions, pop on stat cards, hit on hook)
+        # Step 4b: Generate subtle transition SFX (hook accent, scene-change whooshes, card pops)
         sfx_track = temp_dir / "sfx_track.wav"
         self._generate_sfx_track(subclips, total_audio_dur + 1.5, sfx_track)
 
-        # Step 5: Mix narration, background music, and SFX (Skill 7: 8-12% under voice)
+        # Step 5: Mix narration, ducked BGM (-22dB to -25dB), and subtle transition SFX
         mixed_audio = temp_dir / "mixed_audio.wav"
         self._mix_audio_with_ducking(concat_narration, music_bed, sfx_track, mixed_audio, total_audio_dur)
 
@@ -228,14 +228,55 @@ class VideoAssembler:
         if list_file.exists():
             list_file.unlink()
 
+    def _find_royalty_free_music(self) -> Optional[Path]:
+        """Discovers any bundled royalty-free music file in assets/music or assets/audio."""
+        base_dir = Path(__file__).resolve().parent.parent
+        exts = {".mp3", ".wav", ".m4a", ".aac", ".ogg"}
+        for folder in (base_dir / "assets" / "music", base_dir / "assets" / "audio"):
+            if folder.exists():
+                tracks = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in exts)
+                if tracks:
+                    return tracks[0]
+        return None
+
     def _generate_ambient_audio_bed(self, duration_sec: float, dest_path: Path, niche: str = "finance") -> None:
         """
-        Skill 7: Mood-matched royalty-free soundbed.
-        Fade-in over 1s, fade-out over 2s.
+        Synthesizes a warm, royalty-free chordal & rhythmic background music bed
+        with 1s fade-in and 2s fade-out, tailored to the channel niche.
         """
         sample_rate = 44100
         num_samples = int(sample_rate * duration_sec)
         dest_path.parent.mkdir(parents=True, exist_ok=True)
+
+        # Warm 4-bar chord progressions (root, 3rd, 5th frequencies in Hz)
+        if niche in ("fitness", "health", "diet"):
+            # Uplifting energetic Am -> F -> C -> G groove (120 BPM)
+            chords = [
+                (110.00, 220.00, 261.63, 329.63),
+                (87.31, 174.61, 220.00, 261.63),
+                (130.81, 261.63, 329.63, 392.00),
+                (98.00, 196.00, 246.94, 392.00),
+            ]
+            bar_sec = 2.0
+            beat_hz = 2.0
+        elif niche in ("space", "mindset"):
+            chords = [
+                (110.00, 220.00, 329.63, 440.00),
+                (98.00, 196.00, 293.66, 392.00),
+                (87.31, 174.61, 261.63, 349.23),
+                (82.41, 164.81, 246.94, 329.63),
+            ]
+            bar_sec = 3.0
+            beat_hz = 0.5
+        else:
+            chords = [
+                (82.41, 164.81, 196.00, 246.94),
+                (98.00, 196.00, 246.94, 293.66),
+                (87.31, 174.61, 220.00, 261.63),
+                (73.42, 146.83, 220.00, 293.66),
+            ]
+            bar_sec = 2.4
+            beat_hz = 1.5
 
         with wave.open(str(dest_path), "wb") as wf:
             wf.setnchannels(2)
@@ -243,115 +284,118 @@ class VideoAssembler:
             wf.setframerate(sample_rate)
 
             raw_frames = bytearray()
+            fade_in_dur = max(0.2, float(getattr(self.config.audio, "fade_in_sec", 1.0)))
+            fade_out_dur = max(0.5, float(getattr(self.config.audio, "fade_out_sec", 2.0)))
+
             for i in range(num_samples):
                 t = i / sample_rate
+                bar_pos = (t % (bar_sec * len(chords)))
+                chord_idx = int(bar_pos / bar_sec) % len(chords)
+                beat_phase = (t * beat_hz) % 1.0
 
-                if niche == "tech":
-                    pulse = 0.5 + 0.5 * math.sin(2 * math.pi * 2.0 * t)
-                    sig_left = (0.5 * math.sin(2 * math.pi * 65.0 * t) + 0.25 * math.sin(2 * math.pi * 130.0 * t) * pulse)
-                    sig_right = (0.5 * math.sin(2 * math.pi * 65.4 * t) + 0.25 * math.sin(2 * math.pi * 195.0 * t) * pulse)
-                elif niche == "space":
-                    shimmer = 0.6 + 0.4 * math.sin(2 * math.pi * 0.1 * t)
-                    sig_left = (0.35 * math.sin(2 * math.pi * 110.0 * t) + 0.25 * math.sin(2 * math.pi * 220.0 * t) + 0.15 * math.sin(2 * math.pi * 432.0 * t)) * shimmer
-                    sig_right = (0.35 * math.sin(2 * math.pi * 110.5 * t) + 0.25 * math.sin(2 * math.pi * 221.0 * t) + 0.15 * math.sin(2 * math.pi * 436.0 * t)) * shimmer
-                elif niche == "mindset":
-                    breathe = 0.7 + 0.3 * math.sin(2 * math.pi * 0.12 * t)
-                    sig_left = (0.3 * math.sin(2 * math.pi * 174.61 * t) + 0.25 * math.sin(2 * math.pi * 220.0 * t) + 0.2 * math.sin(2 * math.pi * 261.63 * t)) * breathe
-                    sig_right = (0.3 * math.sin(2 * math.pi * 175.0 * t) + 0.25 * math.sin(2 * math.pi * 220.5 * t) + 0.2 * math.sin(2 * math.pi * 329.63 * t)) * breathe
-                elif niche in ["health", "fitness"]:
-                    # 120 BPM energetic fitness heartbeat pulse
-                    beat = 0.5 + 0.5 * math.sin(2 * math.pi * 2.0 * t) ** 4
-                    sig_left = (0.45 * math.sin(2 * math.pi * 50.0 * t) * beat + 0.20 * math.sin(2 * math.pi * 100.0 * t) + 0.15 * math.sin(2 * math.pi * 220.0 * t))
-                    sig_right = (0.45 * math.sin(2 * math.pi * 50.2 * t) * beat + 0.20 * math.sin(2 * math.pi * 100.4 * t) + 0.15 * math.sin(2 * math.pi * 222.0 * t))
-                elif niche == "crime":
-                    tension = 0.8 + 0.2 * math.sin(2 * math.pi * 0.08 * t)
-                    sig_left = (0.6 * math.sin(2 * math.pi * 45.0 * t) + 0.25 * math.sin(2 * math.pi * 92.5 * t)) * tension
-                    sig_right = (0.6 * math.sin(2 * math.pi * 45.2 * t) + 0.25 * math.sin(2 * math.pi * 90.0 * t)) * tension
-                else:
-                    envelope = 0.7 + 0.3 * math.sin(2 * math.pi * 0.15 * t)
-                    sig_left = (0.50 * math.sin(2 * math.pi * 55.0 * t) + 0.30 * math.sin(2 * math.pi * 110.0 * t) + 0.15 * math.sin(2 * math.pi * 164.81 * t)) * envelope
-                    sig_right = (0.50 * math.sin(2 * math.pi * 55.2 * t) + 0.30 * math.sin(2 * math.pi * 110.0 * t) + 0.15 * math.sin(2 * math.pi * 277.18 * t)) * envelope
+                f_bass, f_root, f_mid, f_high = chords[chord_idx]
+                # Soft rhythmic pulse envelope + warm pad sustain
+                pulse = 0.72 + 0.28 * math.exp(-5.0 * beat_phase)
+                pluck_env = math.exp(-4.5 * ((t * beat_hz * 2.0) % 1.0))
 
-                # Skill 7: Fade in over 1.0s and fade out over 2.0s
-                if t < 1.0:
-                    fade_in = t / 1.0
-                    sig_left *= fade_in
-                    sig_right *= fade_in
-                elif t > (duration_sec - 2.0):
-                    fade_out = max(0.0, (duration_sec - t) / 2.0)
-                    sig_left *= fade_out
-                    sig_right *= fade_out
+                bass = 0.36 * math.sin(2.0 * math.pi * f_bass * t) * pulse
+                pad_l = 0.24 * math.sin(2.0 * math.pi * f_root * t) + 0.16 * math.sin(2.0 * math.pi * f_mid * t)
+                pad_r = 0.24 * math.sin(2.0 * math.pi * (f_root * 1.002) * t) + 0.16 * math.sin(2.0 * math.pi * f_high * t)
+                sparkle = 0.12 * math.sin(2.0 * math.pi * f_high * t) * pluck_env
 
-                val_l = int(max(-32767, min(32767, sig_left * 8000)))
-                val_r = int(max(-32767, min(32767, sig_right * 8000)))
+                sig_left = bass + pad_l + sparkle
+                sig_right = bass + pad_r + (sparkle * 0.85)
+
+                if t < fade_in_dur:
+                    gain = t / fade_in_dur
+                    sig_left *= gain
+                    sig_right *= gain
+                elif t > (duration_sec - fade_out_dur):
+                    gain = max(0.0, (duration_sec - t) / fade_out_dur)
+                    sig_left *= gain
+                    sig_right *= gain
+
+                val_l = int(max(-32767, min(32767, sig_left * 11000)))
+                val_r = int(max(-32767, min(32767, sig_right * 11000)))
                 raw_frames.extend(struct.pack("<hh", val_l, val_r))
 
             wf.writeframes(raw_frames)
 
     def _generate_sfx_track(self, subclips: List[VisualSubClip], duration_sec: float, dest_path: Path) -> None:
         """
-        Skill 7: Light sound effects at key moments:
-        - Soft hit on hook (t = 0.0s)
-        - Pop on stat cards
-        - Whoosh on scene transitions
-        Synthesized procedurally in pure PCM stereo audio.
+        Generates subtle, studio-clean transition audio:
+        - Soft hook punch + swell at t = 0.0s
+        - Filtered air whoosh across every scene change
+        - Subtle pop on stat_card / text_card reveals
         """
         sample_rate = 44100
         total_samples = int(sample_rate * duration_sec)
         samples_left = [0.0] * total_samples
         samples_right = [0.0] * total_samples
 
+        def add_whoosh(center_t: float, length_s: float = 0.26, amp: float = 0.28) -> None:
+            w_len = int(sample_rate * length_s)
+            start_s = max(0, int((center_t - length_s * 0.5) * sample_rate))
+            lp_l = 0.0
+            lp_r = 0.0
+            for s in range(w_len):
+                idx = start_s + s
+                if idx >= total_samples:
+                    break
+                frac = s / max(1, w_len)
+                env = math.sin(math.pi * frac) ** 2
+                # Deterministic pseudo-noise smoothed through sweeping lowpass for silky air whoosh
+                raw_n = ((math.sin((s + 17) * 12.9898) * 43758.5453) % 1.0) * 2.0 - 1.0
+                alpha = 0.08 + 0.28 * math.sin(math.pi * frac)
+                lp_l = lp_l + alpha * (raw_n - lp_l)
+                lp_r = lp_r + alpha * ((raw_n * 0.92) - lp_r)
+                tone = 0.12 * math.sin(2.0 * math.pi * (180.0 + 260.0 * frac) * (s / sample_rate))
+                samples_left[idx] += amp * env * (lp_l + tone)
+                samples_right[idx] += amp * env * (lp_r + tone)
+
+        def add_pop(at_t: float, amp: float = 0.24) -> None:
+            start_s = max(0, int(at_t * sample_rate))
+            p_len = int(sample_rate * 0.09)
+            for s in range(p_len):
+                idx = start_s + s
+                if idx >= total_samples:
+                    break
+                tau = s / sample_rate
+                freq = 540.0 - 380.0 * (tau / 0.09)
+                env = math.exp(-34.0 * tau)
+                val = amp * math.sin(2.0 * math.pi * freq * tau) * env
+                samples_left[idx] += val
+                samples_right[idx] += val
+
         current_t = 0.0
         for i, clip in enumerate(subclips):
-            # 1. Soft hit on the hook (opening frame)
             if i == 0:
-                hit_len = int(sample_rate * 0.35)
+                # Opening hook soft punch + swell
+                hit_len = int(sample_rate * 0.28)
                 for s in range(min(hit_len, total_samples)):
                     tau = s / sample_rate
-                    env = math.exp(-12.0 * tau)
-                    val = 0.35 * math.sin(2 * math.pi * 65.0 * tau) * env
+                    env = math.exp(-14.0 * tau)
+                    val = 0.30 * math.sin(2.0 * math.pi * (95.0 - 40.0 * tau) * tau) * env
                     samples_left[s] += val
                     samples_right[s] += val
-
-            # 2. Pop on stat cards
-            elif clip.visual_type == "stat_card":
-                start_s = int(current_t * sample_rate)
-                pop_len = int(sample_rate * 0.12)
-                for s in range(pop_len):
-                    idx = start_s + s
-                    if idx < total_samples:
-                        tau = s / sample_rate
-                        freq = 420.0 - (300.0 * (tau / 0.12))  # downward frequency chirp
-                        env = math.exp(-22.0 * tau)
-                        val = 0.25 * math.sin(2 * math.pi * freq * tau) * env
-                        samples_left[idx] += val
-                        samples_right[idx] += val
-
-            # 3. Whoosh on scene transitions (when scene_id changes)
-            elif i > 0 and subclips[i - 1].scene_id != clip.scene_id:
-                start_s = max(0, int((current_t - 0.15) * sample_rate))
-                whoosh_len = int(sample_rate * 0.28)
-                for s in range(whoosh_len):
-                    idx = start_s + s
-                    if idx < total_samples:
-                        tau = s / sample_rate
-                        env = math.sin(math.pi * (s / whoosh_len)) ** 2  # bell curve envelope
-                        noise = (math.sin(s * 12.9898) * 43758.5453) % 1.0 - 0.5
-                        val = 0.18 * noise * env
-                        samples_left[idx] += val
-                        samples_right[idx] += val
+            else:
+                if subclips[i - 1].scene_id != clip.scene_id:
+                    # Scene transition air whoosh
+                    add_whoosh(current_t, length_s=0.28, amp=0.30)
+                if clip.visual_type in ("stat_card", "text_card"):
+                    # Subtle UI pop on stat/text cards
+                    add_pop(current_t + 0.03, amp=0.24)
 
             current_t += clip.duration
 
-        # Write 16-bit stereo WAV
         with wave.open(str(dest_path), "wb") as wf:
             wf.setnchannels(2)
             wf.setsampwidth(2)
             wf.setframerate(sample_rate)
             raw = bytearray()
             for l, r in zip(samples_left, samples_right):
-                cl = int(max(-32767, min(32767, l * 18000)))
-                cr = int(max(-32767, min(32767, r * 18000)))
+                cl = int(max(-32767, min(32767, l * 22000)))
+                cr = int(max(-32767, min(32767, r * 22000)))
                 raw.extend(struct.pack("<hh", cl, cr))
             wf.writeframes(raw)
 
@@ -364,25 +408,31 @@ class VideoAssembler:
         total_duration: float,
     ) -> None:
         """
-        Skill 7: Volume 8-12% under voice, with auto-ducking while narration plays.
-        Layered sound design: Voice (100%) + Ducked BGM (10%) + Light SFX (15%).
+        Mixes -16 LUFS narration with royalty-free background music at -22dB to -25dB
+        (sidechain-ducked under active speech) and subtle transition whoosh/pop SFX.
         """
-        vol = self.config.audio.music_volume  # e.g. 0.10 (10%)
+        music_db = float(getattr(self.config.audio, "music_db", -23.5))
+        sfx_db = float(getattr(self.config.audio, "sfx_db", -18.0))
+        fade_in = max(0.2, float(getattr(self.config.audio, "fade_in_sec", 1.0)))
+        fade_out = max(0.5, float(getattr(self.config.audio, "fade_out_sec", 2.0)))
+        fade_out_start = max(0.0, total_duration - fade_out)
 
-        # 3-input filter graph:
-        # [0:a] Narration
-        # [1:a] Music bed (ducked under narration via sidechaincompress)
-        # [2:a] SFX bed (subtle punctuation)
+        # Normalize BGM to -16 LUFS baseline first, trim/fade, attenuate to -23.5dB,
+        # duck gently under narration via sidechaincompress, and disable amix auto-attenuation (normalize=0).
         filter_complex = (
-            f"[1:a]volume={vol}[bgm];"
-            f"[bgm][0:a]sidechaincompress=threshold=0.08:ratio=4:attack=80:release=350[ducked_bgm];"
-            f"[2:a]volume=0.35[sfx];"
-            f"[0:a][ducked_bgm][sfx]amix=inputs=3:duration=first:weights=1.0 1.0 1.0[outa]"
+            f"[1:a]atrim=0:{total_duration + 0.5:.3f},asetpts=PTS-STARTPTS,"
+            f"loudnorm=I=-16:TP=-3:LRA=7,"
+            f"afade=t=in:st=0:d={fade_in:.2f},afade=t=out:st={fade_out_start:.2f}:d={fade_out:.2f},"
+            f"volume={music_db:.1f}dB[bgm];"
+            f"[bgm][0:a]sidechaincompress=threshold=0.06:ratio=3:attack=40:release=320[ducked_bgm];"
+            f"[2:a]volume={sfx_db:.1f}dB[sfx];"
+            f"[0:a][ducked_bgm][sfx]amix=inputs=3:duration=first:normalize=0[outa]"
         )
 
         cmd = [
             self.ffmpeg_bin, "-y",
             "-i", str(narration_path),
+            "-stream_loop", "-1",
             "-i", str(music_path),
             "-i", str(sfx_path),
             "-filter_complex", filter_complex,
@@ -396,9 +446,16 @@ class VideoAssembler:
             fallback = [
                 self.ffmpeg_bin, "-y",
                 "-i", str(narration_path),
+                "-stream_loop", "-1",
                 "-i", str(music_path),
-                "-filter_complex", f"[1:a]volume={vol}[b];[0:a][b]amix=inputs=2:duration=first",
+                "-i", str(sfx_path),
+                "-filter_complex", (
+                    f"[1:a]atrim=0:{total_duration + 0.5:.3f},volume={music_db:.1f}dB[b];"
+                    f"[2:a]volume={sfx_db:.1f}dB[s];"
+                    f"[0:a][b][s]amix=inputs=3:duration=first:normalize=0"
+                ),
                 "-c:a", "pcm_s16le",
+                "-ar", "44100",
                 str(dest_path),
             ]
             subprocess.run(fallback, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
