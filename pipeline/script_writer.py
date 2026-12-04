@@ -23,10 +23,8 @@ from pipeline.llm_provider import LLMManager
 
 class SceneItem(BaseModel):
     id: int = Field(..., description="Sequential scene index starting at 1")
-    narration: str = Field(..., description="Display narration text (synced with caption_text, max 15 words per sentence, max 2 sentences)")
-    caption_text: Optional[str] = Field(default=None, description="Clean Romanized Hinglish / display text for on-screen karaoke subtitles")
-    tts_text: Optional[str] = Field(default=None, description="Native Devanagari script (Hindi + transliterated English terms) solely for TTS pronunciation")
-    spoken_text: Optional[str] = Field(default=None, description="Legacy alias synced with tts_text")
+    narration: str = Field(..., description="Spoken narration text (max 15 words per sentence, max 2 sentences)")
+    spoken_text: Optional[str] = Field(default=None, description="Optional phonetic Devanagari text for native TTS pronunciation")
     visual_keywords: List[str] = Field(..., description="3 search keyword variants for stock/visual retrieval")
     visual_type: str = Field(..., description="video | image | ai_image | text_card | stat_card")
     mood: str = Field(..., description="tense | calm | exciting | mysterious")
@@ -107,16 +105,14 @@ STRUCTURE FOR LONG FORM (5-10 min):
 """
 
         language_instruction = """
-LANGUAGE: Conversational HINGLISH (Natural Hindi + English mix).
-- Provide BOTH separate script fields per scene:
-  a) "caption_text" (and "narration"): Clean ROMANIZED HINGLISH in Latin script for on-screen karaoke captions (e.g., 'Subah uthte hi paani peene wale log 3 galtiyan karte hain boss!').
-  b) "tts_text": Same exact words written 100% in NATIVE DEVANAGARI SCRIPT (Hindi words in Devanagari AND English terms phonetically transliterated into Devanagari, e.g., 'सुबह उठते ही पानी पीने वाले लोग 3 गलतियाँ करते हैं बॉस!'). NEVER leave Roman Hindi like 'wale' in tts_text.
+LANGUAGE: Conversational HINGLISH (Natural Hindi + English mix in Roman script).
+- Write in ROMAN script (Latin English alphabet, e.g., 'Subah uthte hi paani piyo boss!').
 - Style: Energetic, relatable, conversational Indian creator tone (like BeerBiceps, Fit Tuber, Raj Shamani).
+- Use natural everyday phrases: 'Boss', 'Suno', 'Sach to ye hai', 'Ek minute ruko', 'Kya aapko pata hai?'.
 - NO overly formal Sanskritized Hindi, NO robotic literal translations.
 - Total word count MUST be ~115-135 words (strictly 40-60 seconds speaking time).
 """ if is_hinglish else """
 LANGUAGE: English (Clear, punchy, international creator tone).
-- Populate both "caption_text" and "tts_text" cleanly matching "narration".
 Total word count MUST be ~115-135 words for 40-60 seconds duration.
 """
 
@@ -144,12 +140,10 @@ Return ONLY a valid JSON object matching this exact schema:
 {{
   "title": "Title under 60 chars",
   "hook": "Opening hook sentence",
-    "scenes": [
+  "scenes": [
     {{
       "id": 1,
       "narration": "First 3 seconds hook statement about {topic}.",
-      "caption_text": "First 3 seconds hook statement about {topic} in clean display/Roman Hinglish.",
-      "tts_text": "Same hook written purely in Devanagari for Hinglish TTS (or same English text).",
       "visual_keywords": ["keyword variant 1", "keyword variant 2", "keyword variant 3"],
       "visual_type": "character_presenter",
       "mood": "tense",
@@ -182,36 +176,21 @@ Return ONLY a valid JSON object matching this exact schema:
         return json.loads(cleaned)
 
     def _post_process_script(self, script: ScriptV2, format_type: str) -> None:
-        """
-        Enforces Skill 4 visual pacing (at most 1 presenter hook clip) and guarantees
-        dual script fields per scene (`caption_text` Romanized Hinglish + `tts_text` Devanagari).
-        """
-        from pipeline.phonetics import to_devanagari_phonetic
-
-        lang = getattr(self.config.channel, "language", "en")
+        """Enforces Skill 4: High retention visual pacing with guaranteed narrator video for Hook and CTA."""
         types_cycle = ["video", "image", "stat_card", "image", "text_card", "video"]
+        total_scenes = len(script.scenes)
         for i, s in enumerate(script.scenes):
-            # Sync display/caption text and narration
-            clean_caption = (s.caption_text or s.narration or "").strip()
-            s.caption_text = clean_caption
-            s.narration = clean_caption
-
-            # Populate native Devanagari tts_text for Hinglish (zero mispronounced Roman words like 'wale')
-            raw_tts = (s.tts_text or s.spoken_text or "").strip()
-            if lang == "hinglish":
-                source_for_tts = raw_tts if raw_tts else clean_caption
-                s.tts_text = to_devanagari_phonetic(source_for_tts, transliterate_english=True)
-            else:
-                s.tts_text = raw_tts or clean_caption
-            s.spoken_text = s.tts_text
-
-            # Visual pacing: allow character_presenter AT MOST ONCE (Scene 1 opening hook)
             if i == 0:
+                # Scene 1 Hook: Always start with the talking narrator video
+                s.visual_type = "character_presenter"
+            elif i == total_scenes - 1:
+                # Final Scene CTA: Always close with the talking narrator video
                 s.visual_type = "character_presenter"
             else:
-                if s.visual_type == "character_presenter":
+                # Body beats: Cycle between video, image, stat_card, text_card
+                if s.visual_type == "character_presenter" and i not in [0, total_scenes - 1, 4]:
                     s.visual_type = types_cycle[i % len(types_cycle)]
-                if i > 0 and s.visual_type == script.scenes[i - 1].visual_type:
+                elif i > 0 and s.visual_type == script.scenes[i - 1].visual_type:
                     alt = types_cycle[i % len(types_cycle)]
                     if alt == script.scenes[i - 1].visual_type:
                         alt = "video" if alt != "video" else "image"

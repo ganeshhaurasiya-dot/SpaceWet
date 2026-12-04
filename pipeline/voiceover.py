@@ -93,19 +93,12 @@ class VoiceoverEngine:
 
         for scene in scenes:
             scene_id = scene.id if hasattr(scene, "id") else getattr(scene, "scene_id", 1)
-            caption_raw = (getattr(scene, "caption_text", None) or getattr(scene, "narration", None) or "").strip()
-            tts_raw = (getattr(scene, "tts_text", None) or getattr(scene, "spoken_text", None) or "").strip()
+            raw_text = (getattr(scene, "spoken_text", None) or scene.narration or "").strip()
             raw_audio = output_dir / f"raw_scene_{scene_id}.mp3"
             norm_audio = output_dir / f"scene_{scene_id}.wav"
 
-            print(f"[Voiceover] Synthesizing scene {scene_id} ({len(caption_raw)} chars, speed={speed_rate}, tempo={tempo:.2f}x)...")
-            scene_audio = self._synthesize_scene(
-                scene_id,
-                caption_raw,
-                raw_audio,
-                speed_rate,
-                tts_text=tts_raw or None,
-            )
+            print(f"[Voiceover] Synthesizing scene {scene_id} ({len(raw_text)} chars, speed={speed_rate}, tempo={tempo:.2f}x)...")
+            scene_audio = self._synthesize_scene(scene_id, raw_text, raw_audio, speed_rate)
 
             # Determine exact deterministic trim window from real WordBoundary events
             raw_dur = self.get_audio_duration(raw_audio)
@@ -141,7 +134,7 @@ class VoiceoverEngine:
                     shifted.append(WordTimestamp(word=wt.word, start_sec=s_t, end_sec=e_t))
                 scene_audio.word_timestamps = shifted
             else:
-                scene_audio.word_timestamps = self._approximate_word_timestamps(caption_raw, actual_duration)
+                scene_audio.word_timestamps = self._approximate_word_timestamps(raw_text, actual_duration)
 
             results.append(scene_audio)
 
@@ -219,26 +212,20 @@ class VoiceoverEngine:
         s = re.sub(r",+", ",", s)
         s = re.sub(r"\s+", " ", s).strip()
 
-        # 7. Convert Roman Hinglish words to authentic Devanagari for native Hindi pronunciation
+        # 7. Convert Roman Hindi words to authentic Devanagari for native Hindi pronunciation
         if is_hindi:
             try:
                 from pipeline.phonetics import to_devanagari_phonetic
-                s = to_devanagari_phonetic(s, transliterate_english=(lang == "hinglish"))
+                s = to_devanagari_phonetic(s)
             except Exception as e:
                 print(f"[Phonetics] Warning applying Devanagari phonetic mapping: {e}")
 
         return s
 
-    def prepare_speech_with_word_map(
-        self,
-        text: str,
-        lang: str = "hinglish",
-        tts_text: Optional[str] = None,
-    ) -> Tuple[str, List[str], List[int]]:
+    def prepare_speech_with_word_map(self, text: str, lang: str = "hinglish") -> Tuple[str, List[str], List[int]]:
         """
-        Prepares native Devanagari spoken text (`tts_text` or phonetically mapped caption)
-        while preserving exact alignment back to clean Romanized display words (`caption_text`)
-        for live karaoke subtitles.
+        Prepares phonetic spoken text (e.g. Devanagari for Hindi words) while preserving
+        exact alignment back to the original Roman Hinglish display words for live captions.
         Returns: (spoken_text, display_words, spoken_token_to_display_idx)
         """
         raw_words = text.split()
@@ -255,29 +242,18 @@ class VoiceoverEngine:
                     spoken_parts[-1] = spoken_parts[-1].rstrip(",.!?") + ","
                 continue
 
+            spoken_piece = self.clean_speech_for_tts(w_disp, lang)
+            if not spoken_piece:
+                continue
+
             disp_idx = len(display_words)
             display_words.append(w_disp)
+            spoken_parts.append(spoken_piece)
 
-            if not tts_text:
-                spoken_piece = self.clean_speech_for_tts(w_disp, lang)
-                if not spoken_piece:
-                    continue
-                spoken_parts.append(spoken_piece)
-                sub_tokens = re.findall(r"[\w\u0900-\u097f]+", spoken_piece)
-                n_toks = max(1, len(sub_tokens))
-                token_to_display.extend([disp_idx] * n_toks)
-
-        if tts_text:
-            spoken_text = self.clean_speech_for_tts(tts_text, lang)
-            spoken_tokens = re.findall(r"[\w\u0900-\u097f]+", spoken_text)
-            n_toks = len(spoken_tokens)
-            n_disp = len(display_words)
-            if n_disp > 0 and n_toks > 0:
-                if n_toks == n_disp:
-                    token_to_display = list(range(n_disp))
-                else:
-                    token_to_display = [min(n_disp - 1, int(i * n_disp / n_toks)) for i in range(n_toks)]
-            return spoken_text, display_words, token_to_display
+            # Count audible word tokens emitted for this display word (Edge-TTS WordBoundary strips pure punctuation)
+            sub_tokens = re.findall(r"[\w\u0900-\u097f]+", spoken_piece)
+            n_toks = max(1, len(sub_tokens))
+            token_to_display.extend([disp_idx] * n_toks)
 
         spoken_text = re.sub(r"\s+", " ", " ".join(spoken_parts)).strip()
         return spoken_text, display_words, token_to_display
@@ -332,20 +308,11 @@ class VoiceoverEngine:
 
         return aligned
 
-    def _synthesize_scene(
-        self,
-        scene_id: int,
-        text: str,
-        output_path: Path,
-        speed_rate: str,
-        tts_text: Optional[str] = None,
-    ) -> SceneAudio:
+    def _synthesize_scene(self, scene_id: int, text: str, output_path: Path, speed_rate: str) -> SceneAudio:
         lang = getattr(self.config.channel, "language", "hinglish")
-        spoken_text, display_words, token_to_display = self.prepare_speech_with_word_map(
-            text, lang, tts_text=tts_text
-        )
+        spoken_text, display_words, token_to_display = self.prepare_speech_with_word_map(text, lang)
         if not spoken_text:
-            spoken_text = self.clean_speech_for_tts(tts_text or text, lang)
+            spoken_text = self.clean_speech_for_tts(text, lang)
             display_words = text.split()
             token_to_display = list(range(len(display_words)))
 

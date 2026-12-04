@@ -19,9 +19,7 @@ video:
     vignette_enabled: true
 
 audio:
-  music_volume: 0.07             # ~ -23dB under voice with auto-ducking
-  music_db: -23.5                # Target BGM level (-22dB to -25dB, ducked under voiceover)
-  sfx_db: -18.0                  # Subtle transition whoosh & card pop level
+  music_volume: 0.10             # 8-12% under voice with auto-ducking
   target_lufs: -16               # Normalize loudness to -16 LUFS
   fade_in_sec: 1.0
   fade_out_sec: 2.0
