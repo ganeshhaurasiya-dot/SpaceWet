@@ -650,6 +650,13 @@
       "score": 39,
       "formula": "secret",
       "used_at": "2026-12-05T15:34:05.826312"
+    },
+    {
+      "topic": "Boomerang Nebula: Universe Ki Sabse Thandi Jagah Jahan Temp -272 Degree Hai",
+      "niche": "space",
+      "score": 40,
+      "formula": "contradiction",
+      "used_at": "2026-12-05T17:41:03.931414"
     }
   ],
   "used_clip_ids": [
@@ -685,7 +692,20 @@
     "PIA03606",
     "ARC-20200103-AAV3244-SOFIA-GalacticCenter-RptrPkg-NASAWeb",
     "PIA18913",
-    "PIA24576"
+    "PIA24576",
+    "20190530-SPITZRf-0001-Stars of Cephus",
+    "GSFC_20171208_Archive_e002075",
+    "JPL-20260529-WHATSUf-0001-Whats_Up_June_2026",
+    "GSFC_20171208_Archive_e000383",
+    "ksc_082604_chandra",
+    "JPL-20250801-WHATSUf-0001-Whats_Up_August_2025",
+    "PIA13448",
+    "GSFC_20191031_M13415_NSLep10",
+    "GSFC_20171208_Archive_e001464",
+    "sonify_galactic_all",
+    "PIA04215",
+    "20250429_NASA_Citizen_Sci_Twitch_Stream",
+    "GSFC_20171208_Archive_e001518"
   ],
   "used_music": [],
   "used_voices": []
