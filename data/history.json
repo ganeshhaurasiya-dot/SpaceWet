@@ -636,6 +636,13 @@
       "score": 39,
       "formula": "what_happens_if",
       "used_at": "2026-12-05T19:41:58.767398"
+    },
+    {
+      "topic": "Carina Nebula Ki James Webb Photo Ne Scientists Ko Kyun Hila Diya",
+      "niche": "space",
+      "score": 39,
+      "formula": "question",
+      "used_at": "2026-12-05T14:18:39.583715"
     }
   ],
   "used_clip_ids": [
@@ -649,7 +656,18 @@
     "PIA04634",
     "JPL-20221122-SOLSYSf-0001-Orion Dust and Death",
     "PIA04227",
-    "PIA25434"
+    "PIA25434",
+    "PIA03515",
+    "GSFC_NSL_Webb_Images_Ep44",
+    "PIA07773",
+    "JPL-20220201-WHATSUf-0001-Whats_Up_February_2022r",
+    "0302062",
+    "JPL-20240801-NEOWISf-0001-NEOWISE Legacy of NASAs Asteroid Hunting Telescope",
+    "PIA04230",
+    "GSFC_20100722_Hubble_m10619_Galaxies",
+    "GSFC_20171208_Archive_e000842",
+    "The Webb Space Telescope\u2019s New Look at a \u201cStar Factory\u201d on This Week @NASA \u2013 October 21, 2022",
+    "PIA03096"
   ],
   "used_music": [],
   "used_voices": []
