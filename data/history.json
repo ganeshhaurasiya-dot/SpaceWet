@@ -643,6 +643,13 @@
       "score": 39,
       "formula": "question",
       "used_at": "2026-12-05T14:18:39.583715"
+    },
+    {
+      "topic": "Pillars Of Creation Nebula Ke Andar Kya Chhupa Hai",
+      "niche": "space",
+      "score": 39,
+      "formula": "secret",
+      "used_at": "2026-12-05T15:34:05.826312"
     }
   ],
   "used_clip_ids": [
@@ -667,7 +674,18 @@
     "GSFC_20100722_Hubble_m10619_Galaxies",
     "GSFC_20171208_Archive_e000842",
     "The Webb Space Telescope\u2019s New Look at a \u201cStar Factory\u201d on This Week @NASA \u2013 October 21, 2022",
-    "PIA03096"
+    "PIA03096",
+    "JPL-20231222-SOLSYSf-0001-NASA Telescopes Reveal Hidden Universe",
+    "GSFC_20171208_Archive_e002074",
+    "The Webb Space Telescope\u2019s New Look at the Cosmos on This Week @NASA \u2013 July 15, 2022",
+    "PIA25433",
+    "Artemis Systems Are Ready to Fly Astronauts on This Week @NASA \u2013 March 10, 2023",
+    "GSFC_20171208_Archive_e000382",
+    "GSFC_20190424_HST_m13189_Hubble29",
+    "PIA03606",
+    "ARC-20200103-AAV3244-SOFIA-GalacticCenter-RptrPkg-NASAWeb",
+    "PIA18913",
+    "PIA24576"
   ],
   "used_music": [],
   "used_voices": []
