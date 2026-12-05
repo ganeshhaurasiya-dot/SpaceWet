@@ -324,12 +324,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <div class="form-group">
         <label>Channel Niche</label>
         <select id="nicheSelect">
-          <option value="fitness" selected>Fitness & Bodybuilding</option>
+          <option value="space" selected>Space & Universe</option>
+          <option value="fitness">Fitness & Bodybuilding</option>
           <option value="health">Health & Nutrition</option>
           <option value="diet">Diet & Weight Loss</option>
           <option value="tech">AI & Tech Trends</option>
           <option value="finance">Money & Wealth</option>
-          <option value="space">Space & Universe</option>
           <option value="mindset">Mindset & Psychology</option>
         </select>
       </div>
@@ -646,7 +646,7 @@ async def handle_index(request: web.Request) -> web.Response:
 
 async def handle_generate_topics(request: web.Request) -> web.Response:
     data = await request.json()
-    niche = data.get("niche", "fitness")
+    niche = data.get("niche", "space")
     cfg = AppConfig.load()
     cfg.channel.niche = niche
     topic_gen = TopicGenerator(cfg)
@@ -669,8 +669,8 @@ async def handle_generate_topics(request: web.Request) -> web.Response:
 
 async def handle_generate_script(request: web.Request) -> web.Response:
     data = await request.json()
-    topic = data.get("topic", "Subah Uthte Hi Paani Peene Ke 3 Fayde")
-    niche = data.get("niche", "fitness")
+    topic = data.get("topic", "Pillars of Creation Nebula Ke Andar Kya Chhupa Hai")
+    niche = data.get("niche", "space")
     language = data.get("language", "hinglish")
     voice = data.get("voice", "hi-IN-SwaraNeural")
 
@@ -688,7 +688,7 @@ async def handle_generate_script(request: web.Request) -> web.Response:
 async def handle_render_video(request: web.Request) -> web.Response:
     data = await request.json()
     topic = data.get("topic")
-    niche = data.get("niche", "fitness")
+    niche = data.get("niche", "space")
     language = data.get("language", "hinglish")
     voice = data.get("voice", "hi-IN-SwaraNeural")
     custom_script = data.get("script")
@@ -851,9 +851,9 @@ async def handle_upload_youtube(request: web.Request) -> web.Response:
             "error": "YouTube credentials not authenticated. Run 'python scripts/authenticate_youtube.py' first."
         })
 
-    title = script.get("title", "Health & Fitness Shorts") if script else "Health & Fitness Shorts"
-    desc = script.get("description", "#Shorts #Fitness") if script else "#Shorts"
-    tags = script.get("tags", ["Shorts", "Fitness"]) if script else ["Shorts"]
+    title = script.get("title", "Space & Cosmos Shorts") if script else "Space & Cosmos Shorts"
+    desc = script.get("description", "#Shorts #Space") if script else "#Shorts"
+    tags = script.get("tags", ["Shorts", "Space"]) if script else ["Shorts"]
 
     try:
         vid_id = uploader.upload_video(
@@ -863,6 +863,7 @@ async def handle_upload_youtube(request: web.Request) -> web.Response:
             tags=tags,
             thumbnail_path=Path(CURRENT_STATE["thumbnail_file"]) if CURRENT_STATE.get("thumbnail_file") else None,
             privacy_status="public",
+            niche=cfg.channel.niche,
         )
         return web.json_response({"success": True, "video_id": vid_id})
     except Exception as e:

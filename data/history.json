@@ -629,9 +629,28 @@
       "score": 38,
       "formula": "question",
       "used_at": "2026-12-05T13:05:29.799107"
+    },
+    {
+      "topic": "Andromeda Galaxy Jab Milky Way Se Takrayegi To Kya Hoga",
+      "niche": "space",
+      "score": 39,
+      "formula": "what_happens_if",
+      "used_at": "2026-12-05T19:41:58.767398"
     }
   ],
-  "used_clip_ids": [],
+  "used_clip_ids": [
+    "JPL-20201001-WHATSUf-0001-Whats_Up_October_2020",
+    "PIA04921",
+    "First Images from the James Webb Space Telescope (Official NASA Highlights)",
+    "carina_nebula",
+    "GSFC_20171208_Archive_e002093",
+    "ksc_061404_t-nebula",
+    "Evolution_of_Galaxies_H264",
+    "PIA04634",
+    "JPL-20221122-SOLSYSf-0001-Orion Dust and Death",
+    "PIA04227",
+    "PIA25434"
+  ],
   "used_music": [],
   "used_voices": []
 }

@@ -30,13 +30,13 @@
       "name": "Space & Cosmos",
       "default_style": "cinematic_b_roll",
       "default_hook": "impossible_scene",
-      "keywords": ["black hole", "galaxy", "james webb telescope", "neutron star", "mars rover", "supernova"],
+      "keywords": ["nebula", "spiral galaxy", "pillars of creation", "carina nebula", "black hole", "james webb telescope", "neutron star", "supernova", "milky way", "quasar"],
       "sample_topics": [
+        "Pillars of Creation Nebula Ke Andar Kya Chhupa Hai",
+        "Andromeda Galaxy Jab Milky Way Se Takrayegi To Kya Hoga",
+        "Carina Nebula Ki James Webb Photo Ne Scientists Ko Kyun Hila Diya",
         "What actually happens inside a black hole's event horizon",
-        "The horrifying sound recorded on the surface of Venus",
-        "Why NASA abruptly stopped exploring the deep ocean",
-        "The rogue planet heading straight towards our solar system",
-        "The mysterious signal from Proxima Centauri that repeated 3 times"
+        "Crab Nebula: 1000 Saal Purane Supernova Ka Zinda Saboot"
       ]
     },
     "mindset": {

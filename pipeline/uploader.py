@@ -54,13 +54,26 @@ class YouTubeUploader:
         tags: List[str],
         thumbnail_path: Optional[Path] = None,
         privacy_status: str = "public",
-        category_id: str = "26",  # 26: Howto & Style / Fitness, 27: Education
+        category_id: Optional[str] = None,
+        niche: str = "space",
     ) -> Optional[str]:
         """
         Uploads video and custom thumbnail to YouTube via Data API v3.
         Supports headless execution in GitHub Actions via YOUTUBE_TOKEN_JSON.
         Returns YouTube video ID if successful.
         """
+        if category_id is None:
+            category_map = {
+                "space": "28",   # Science & Technology
+                "tech": "28",
+                "finance": "27", # Education
+                "mindset": "27",
+                "crime": "27",
+                "fitness": "26", # Howto & Style
+                "health": "26",
+                "diet": "26",
+            }
+            category_id = category_map.get(niche.lower(), "28")
         if not YOUTUBE_API_AVAILABLE:
             print("\n[Upload] google-api-python-client / google-auth-oauthlib not installed.")
             print("[Upload] Run: pip install google-api-python-client google-auth-oauthlib")
@@ -138,16 +151,31 @@ class YouTubeUploader:
 
             # 2. Add pinned engagement CTA in description to maximize comment velocity
             enhanced_desc = description.strip()
-            if "COMMENT" not in enhanced_desc.upper():
-                enhanced_desc += (
-                    "\n\n👇 COMMENT BELOW: Aapka sabse bada fitness goal kya hai? (Fat Loss ya Muscle Gain?)"
-                    "\n🔥 Subscribe for daily verified health & fitness secrets!"
-                )
-            if "#Shorts" not in enhanced_desc:
-                enhanced_desc += "\n\n#Shorts #FitnessHacks #HealthTips #WeightLoss #DietHacks #HinglishFitness"
+            if niche.lower() == "space":
+                if "COMMENT" not in enhanced_desc.upper():
+                    enhanced_desc += (
+                        "\n\n👇 COMMENT BELOW: Aapko space ka kaun sa mystery sabse zyada pasand hai? (Nebula, Galaxy ya Black Hole?)"
+                        "\n🌌 Subscribe for daily space, nebula & galaxy Shorts!"
+                    )
+                if "#Shorts" not in enhanced_desc:
+                    enhanced_desc += "\n\n#Shorts #Space #Nebula #Galaxy #Astronomy #Universe #Cosmos #NASA"
+                default_tags = ["Shorts", "space", "nebula", "galaxy", "universe", "astronomy", "nasa", "james webb", "black hole", "cosmos", "hindi"]
+            elif niche.lower() in ("fitness", "health", "diet"):
+                if "COMMENT" not in enhanced_desc.upper():
+                    enhanced_desc += (
+                        "\n\n👇 COMMENT BELOW: Aapka sabse bada fitness goal kya hai? (Fat Loss ya Muscle Gain?)"
+                        "\n🔥 Subscribe for daily verified health & fitness secrets!"
+                    )
+                if "#Shorts" not in enhanced_desc:
+                    enhanced_desc += "\n\n#Shorts #FitnessHacks #HealthTips #WeightLoss #DietHacks #HinglishFitness"
+                default_tags = ["Shorts", "fitness", "health", "fatloss", "weightloss", "diet", "hindi"]
+            else:
+                if "#Shorts" not in enhanced_desc:
+                    enhanced_desc += f"\n\n#Shorts #{niche}"
+                default_tags = ["Shorts", niche, "facts", "hindi"]
 
             # 3. High-traffic search tags
-            optimized_tags = list(dict.fromkeys(tags + ["Shorts", "fitness", "health", "fatloss", "weightloss", "diet", "hindi"]))[:30]
+            optimized_tags = list(dict.fromkeys(tags + default_tags))[:30]
 
             body = {
                 "snippet": {

@@ -116,6 +116,19 @@ LANGUAGE: English (Clear, punchy, international creator tone).
 Total word count MUST be ~115-135 words for 40-60 seconds duration.
 """
 
+        visual_types_rule = (
+            "5. visual_type MUST vary across scenes (mix 'video', 'image', 'ai_image', 'stat_card', 'text_card'). NEVER show 'character_presenter' and NEVER show the same type twice in a row!"
+            if niche == "space"
+            else "5. visual_type MUST vary across scenes (mix 'character_presenter', 'video', 'image', 'stat_card', 'text_card'). NEVER show the same type twice in a row!"
+        )
+        default_scene_type = "video" if niche == "space" else "character_presenter"
+        thumb_example = '"PILLARS OF CREATION", "BLACK HOLE SECRET"' if niche == "space" else '"PAANI KA SECRET", "COFFEE BAND KARO"'
+        kw_note = (
+            "6. visual_keywords: 3 specific astronomical search keywords (nebula, galaxy, black hole, James Webb, supernova, cosmos) matching the ACTUAL scene."
+            if niche == "space"
+            else "6. visual_keywords: 3 search keyword variants matching the ACTUAL scene narration and topic."
+        )
+
         return f"""You are a master YouTube Shorts scriptwriter. Write a high-retention script for:
 TOPIC: "{topic}"
 NICHE: {niche}
@@ -130,10 +143,10 @@ CRITICAL RULES:
 2. Max 15 words per sentence. Max 2 sentences per scene.
 3. Open a new curiosity loop every 8-10 seconds.
 4. NO filler words ("so", "basically", "in this video", "hey guys").
-5. visual_type MUST vary across scenes (mix 'character_presenter', 'video', 'image', 'stat_card', 'text_card'). NEVER show the same type twice in a row!
-6. visual_keywords: 3 search keyword variants matching the ACTUAL scene narration and topic.
+{visual_types_rule}
+{kw_note}
 7. emphasis_words: list 1-3 specific words per scene to get visual pop styling.
-8. thumbnail_text: Max 3-4 BIG words (e.g. "PAANI KA SECRET", "COFFEE BAND KARO").
+8. thumbnail_text: Max 3-4 BIG words (e.g. {thumb_example}).
 9. title: Under 60 characters, curiosity-driven.
 
 Return ONLY a valid JSON object matching this exact schema:
@@ -145,7 +158,7 @@ Return ONLY a valid JSON object matching this exact schema:
       "id": 1,
       "narration": "First 3 seconds hook statement about {topic}.",
       "visual_keywords": ["keyword variant 1", "keyword variant 2", "keyword variant 3"],
-      "visual_type": "character_presenter",
+      "visual_type": "{default_scene_type}",
       "mood": "tense",
       "emphasis_words": ["statement"],
       "est_duration_sec": 7.0
@@ -175,20 +188,26 @@ Return ONLY a valid JSON object matching this exact schema:
 
         return json.loads(cleaned)
 
-    def _post_process_script(self, script: ScriptV2, format_type: str) -> None:
-        """Enforces Skill 4: High retention visual pacing with guaranteed narrator video for Hook and CTA."""
-        types_cycle = ["video", "image", "stat_card", "image", "text_card", "video"]
+    def _post_process_script(self, script: ScriptV2, format_type: str, niche: Optional[str] = None) -> None:
+        """Enforces Skill 4: High retention visual pacing."""
+        active_niche = (niche or getattr(self.config.channel, "niche", "space")).lower()
+        is_fitness_niche = active_niche in ("fitness", "health", "diet")
+        types_cycle = ["video", "image", "ai_image", "stat_card", "video", "ai_image"]
         total_scenes = len(script.scenes)
         for i, s in enumerate(script.scenes):
-            if i == 0:
-                # Scene 1 Hook: Always start with the talking narrator video
+            if active_niche == "space":
+                if s.visual_type == "character_presenter":
+                    s.visual_type = types_cycle[i % len(types_cycle)]
+                continue
+            if i == 0 and is_fitness_niche:
+                # Scene 1 Hook: Start with the talking narrator video for fitness/health
                 s.visual_type = "character_presenter"
-            elif i == total_scenes - 1:
-                # Final Scene CTA: Always close with the talking narrator video
+            elif i == total_scenes - 1 and is_fitness_niche:
+                # Final Scene CTA: Close with the talking narrator video for fitness/health
                 s.visual_type = "character_presenter"
             else:
                 # Body beats: Cycle between video, image, stat_card, text_card
-                if s.visual_type == "character_presenter" and i not in [0, total_scenes - 1, 4]:
+                if s.visual_type == "character_presenter" and not (is_fitness_niche and i in [0, total_scenes - 1, 4]):
                     s.visual_type = types_cycle[i % len(types_cycle)]
                 elif i > 0 and s.visual_type == script.scenes[i - 1].visual_type:
                     alt = types_cycle[i % len(types_cycle)]
@@ -457,6 +476,78 @@ Return ONLY a valid JSON object matching this exact schema:
                         est_duration_sec=7.0,
                     ),
                 ]
+            elif niche == "space":
+                scenes = [
+                    SceneItem(
+                        id=1,
+                        narration=f"Kya aap jaante ho ki {clean_topic} ne poori astrophysics ki samajh ko hila kar rakh diya hai!",
+                        visual_keywords=[f"{subject_term} nebula deep space", "carina nebula james webb", "spiral galaxy cosmos"],
+                        visual_type="video",
+                        mood="tense",
+                        emphasis_words=[core_kw, "astrophysics"],
+                        est_duration_sec=7.2,
+                    ),
+                    SceneItem(
+                        id=2,
+                        narration=f"Jab James Webb aur Hubble telescope ne {subject_term} ko deep infrared me capture kiya, to hazaron light-years door ajeeb cosmic signals mile.",
+                        visual_keywords=["james webb space telescope", "pillars of creation eagle nebula", "andromeda galaxy stars"],
+                        visual_type="image",
+                        mood="mysterious",
+                        emphasis_words=["James Webb", "light-years"],
+                        est_duration_sec=7.8,
+                    ),
+                    SceneItem(
+                        id=3,
+                        narration=f"Is region me glowing gas clouds, cosmic dust aur extreme gravity milkar naye stars aur galaxies ko janm dete hain.",
+                        visual_keywords=["orion nebula glowing gas", "crab nebula supernova", "deep space cosmic dust"],
+                        visual_type="ai_image",
+                        mood="exciting",
+                        emphasis_words=["glowing gas", "gravity"],
+                        est_duration_sec=7.8,
+                    ),
+                    SceneItem(
+                        id=4,
+                        narration="Scientists ke mutabik yahan energy ka scale hamare pure solar system se karodon guna zyada powerful hai.",
+                        visual_keywords=["black hole accretion disk", "whirlpool galaxy spiral", "supernova explosion space"],
+                        visual_type="stat_card",
+                        mood="mysterious",
+                        emphasis_words=["karodon guna", "solar system"],
+                        est_duration_sec=7.4,
+                    ),
+                    SceneItem(
+                        id=5,
+                        narration="Har ek nebula aur galaxy hamare universe ke origin ki ek chhupi hui kahani sunati hai jo hum abhi padhna shuru kar rahe hain.",
+                        visual_keywords=["sombrero galaxy deep space", "milky way core stars", "ring nebula hubble"],
+                        visual_type="video",
+                        mood="exciting",
+                        emphasis_words=["universe", "origin"],
+                        est_duration_sec=7.5,
+                    ),
+                    SceneItem(
+                        id=6,
+                        narration="Aapko space ka sabse mysterious object kaun sa lagta hai—Nebula, Galaxy ya Black Hole? Comment me likho aur follow karo!",
+                        visual_keywords=["horsehead nebula space", "deep space starfield nebula", "cosmic horizon stars"],
+                        visual_type="ai_image",
+                        mood="exciting",
+                        emphasis_words=["Nebula", "follow karo"],
+                        est_duration_sec=7.0,
+                    ),
+                ]
+                thumb_words = f"{core_kw.upper()} SPACE"[:20]
+                script = ScriptV2(
+                    title=f"{clean_topic}"[:58],
+                    hook=scenes[0].narration,
+                    scenes=scenes,
+                    description=(
+                        f"{scenes[0].narration}\n\n"
+                        f"{clean_topic} — deep space nebulae, galaxies aur cosmic science ka Hinglish breakdown.\n\n"
+                        f"#Shorts #Space #Nebula #Galaxy #Astronomy #Universe"
+                    ),
+                    tags=["hinglish", "space", "nebula", "galaxy", "universe", "nasa", "james webb", "shorts", "astronomy"],
+                    thumbnail_text=thumb_words,
+                )
+                self._post_process_script(script, format_type)
+                return script
             else:
                 scenes = [
                     SceneItem(
@@ -532,53 +623,102 @@ Return ONLY a valid JSON object matching this exact schema:
             return script
 
         # Build dynamic, high-engagement scenes tailored to this exact topic (English default)
-        scenes = [
-            SceneItem(
-                id=1,
-                narration=f"What if the truth behind {clean_topic} is completely backwards? For decades, experts kept the real data classified.",
-                visual_keywords=[f"{subject_term} dramatic", f"{core_kw} macro", f"{niche} concept dark"],
-                visual_type="video",
-                mood="tense",
-                emphasis_words=["backwards", "classified"],
-                est_duration_sec=7.0,
-            ),
-            SceneItem(
-                id=2,
-                narration=f"When deep forensic sensors first analyzed {subject_term}, the readings broke every established model.",
-                visual_keywords=[f"{core_kw} data screen", f"{subject_term} technical", "digital telemetry network"],
-                visual_type="stat_card",
-                mood="mysterious",
-                emphasis_words=["analyzed", "readings"],
-                est_duration_sec=7.5,
-            ),
-            SceneItem(
-                id=3,
-                narration=f"Instead of random behavior, the mechanism showed an exact mathematically repeating frequency.",
-                visual_keywords=[f"{subject_term} closeup", f"{core_kw} mechanism gears", "wave oscillation monitor"],
-                visual_type="image",
-                mood="tense",
-                emphasis_words=["repeating", "frequency"],
-                est_duration_sec=7.5,
-            ),
-            SceneItem(
-                id=4,
-                narration=f"This single anomaly proves that {clean_topic} was never an accident. Someone engineered the leverage first.",
-                visual_keywords=[f"{subject_term} architecture", f"{core_kw} night lighting", "dark boardroom mystery"],
-                visual_type="text_card",
-                mood="mysterious",
-                emphasis_words=["engineered", "accident"],
-                est_duration_sec=7.5,
-            ),
-            SceneItem(
-                id=5,
-                narration=f"Recognize the pattern today, or pay the price tomorrow. What do you think really happened?",
-                visual_keywords=[f"{subject_term} horizon sunrise", f"{core_kw} dramatic reveal", "cinematic landscape gold"],
-                visual_type="video",
-                mood="exciting",
-                emphasis_words=["pattern", "happened"],
-                est_duration_sec=6.5,
-            ),
-        ]
+        if niche == "space":
+            scenes = [
+                SceneItem(
+                    id=1,
+                    narration=f"What NASA and James Webb just revealed about {clean_topic} is rewriting modern astrophysics.",
+                    visual_keywords=[f"{subject_term} nebula space", "carina nebula james webb", "spiral galaxy cosmos"],
+                    visual_type="video",
+                    mood="tense",
+                    emphasis_words=["James Webb", "astrophysics"],
+                    est_duration_sec=7.0,
+                ),
+                SceneItem(
+                    id=2,
+                    narration=f"Deep inside {subject_term}, cosmic dust and ionized gas stretch across trillions of kilometers of interstellar space.",
+                    visual_keywords=["pillars of creation eagle nebula", "orion nebula hubble", "andromeda galaxy stars"],
+                    visual_type="image",
+                    mood="mysterious",
+                    emphasis_words=["trillions", "interstellar"],
+                    est_duration_sec=7.5,
+                ),
+                SceneItem(
+                    id=3,
+                    narration="Extreme shockwaves compress hydrogen clouds until newborn stars ignite inside glowing cosmic pillars.",
+                    visual_keywords=["crab nebula supernova", "nebula star formation", "whirlpool galaxy spiral"],
+                    visual_type="ai_image",
+                    mood="tense",
+                    emphasis_words=["shockwaves", "ignite"],
+                    est_duration_sec=7.5,
+                ),
+                SceneItem(
+                    id=4,
+                    narration="Infrared wavelengths pierce right through dense dust, exposing galaxies billions of light years away.",
+                    visual_keywords=["james webb deep field galaxies", "sombrero galaxy space", "ring nebula"],
+                    visual_type="stat_card",
+                    mood="mysterious",
+                    emphasis_words=["Infrared", "billions"],
+                    est_duration_sec=7.5,
+                ),
+                SceneItem(
+                    id=5,
+                    narration="Every nebula and galaxy is a time capsule of the early universe. Which cosmic object fascinates you most?",
+                    visual_keywords=["milky way galaxy core", "horsehead nebula", "deep space black hole"],
+                    visual_type="video",
+                    mood="exciting",
+                    emphasis_words=["time capsule", "universe"],
+                    est_duration_sec=6.5,
+                ),
+            ]
+        else:
+            scenes = [
+                SceneItem(
+                    id=1,
+                    narration=f"What if the truth behind {clean_topic} is completely backwards? For decades, experts kept the real data classified.",
+                    visual_keywords=[f"{subject_term} dramatic", f"{core_kw} macro", f"{niche} concept dark"],
+                    visual_type="video",
+                    mood="tense",
+                    emphasis_words=["backwards", "classified"],
+                    est_duration_sec=7.0,
+                ),
+                SceneItem(
+                    id=2,
+                    narration=f"When deep forensic sensors first analyzed {subject_term}, the readings broke every established model.",
+                    visual_keywords=[f"{core_kw} data screen", f"{subject_term} technical", "digital telemetry network"],
+                    visual_type="stat_card",
+                    mood="mysterious",
+                    emphasis_words=["analyzed", "readings"],
+                    est_duration_sec=7.5,
+                ),
+                SceneItem(
+                    id=3,
+                    narration=f"Instead of random behavior, the mechanism showed an exact mathematically repeating frequency.",
+                    visual_keywords=[f"{subject_term} closeup", f"{core_kw} mechanism gears", "wave oscillation monitor"],
+                    visual_type="image",
+                    mood="tense",
+                    emphasis_words=["repeating", "frequency"],
+                    est_duration_sec=7.5,
+                ),
+                SceneItem(
+                    id=4,
+                    narration=f"This single anomaly proves that {clean_topic} was never an accident. Someone engineered the leverage first.",
+                    visual_keywords=[f"{subject_term} architecture", f"{core_kw} night lighting", "dark boardroom mystery"],
+                    visual_type="text_card",
+                    mood="mysterious",
+                    emphasis_words=["engineered", "accident"],
+                    est_duration_sec=7.5,
+                ),
+                SceneItem(
+                    id=5,
+                    narration=f"Recognize the pattern today, or pay the price tomorrow. What do you think really happened?",
+                    visual_keywords=[f"{subject_term} horizon sunrise", f"{core_kw} dramatic reveal", "cinematic landscape gold"],
+                    visual_type="video",
+                    mood="exciting",
+                    emphasis_words=["pattern", "happened"],
+                    est_duration_sec=6.5,
+                ),
+            ]
 
         # Generate 3-4 big bold words for thumbnail
         thumb_words = " ".join(words[:3]).upper() if words else "THE UNTOLD TRUTH"
@@ -605,6 +745,287 @@ Return ONLY a valid JSON object matching this exact schema:
 
         # ── 0a. Conversational Hinglish Curated Scripts (Roman Script) ───
         if lang == "hinglish":
+            if niche == "space":
+                if "pillars" in lower_t or "eagle" in lower_t:
+                    return ScriptV2(
+                        title="Pillars Of Creation Nebula Ke Andar Kya Chhupa Hai",
+                        hook="Earth se 6500 light-years door space me 5 light-years lambe cosmic pillars khade hain—par inke andar kya hai?",
+                        scenes=[
+                            SceneItem(
+                                id=1,
+                                narration="Earth se 6500 light-years door space me 5 light-years lambe cosmic pillars khade hain—par inke andar kya hai?",
+                                visual_keywords=["pillars of creation eagle nebula", "eagle nebula james webb", "deep space nebula stars"],
+                                visual_type="video",
+                                mood="tense",
+                                emphasis_words=["6500 light-years", "cosmic pillars"],
+                                est_duration_sec=7.5,
+                            ),
+                            SceneItem(
+                                id=2,
+                                narration="Ye koi solid chattan nahi, balki thandi hydrogen gas aur cosmic dust ke gigantic clouds hain jahan naye stars paida hote hain.",
+                                visual_keywords=["pillars of creation hubble", "carina nebula dust clouds", "star formation nebula"],
+                                visual_type="image",
+                                mood="mysterious",
+                                emphasis_words=["hydrogen gas", "naye stars"],
+                                est_duration_sec=8.0,
+                            ),
+                            SceneItem(
+                                id=3,
+                                narration="James Webb Telescope ke infrared cameras ne jab dust ke paar dekha, to pillars ke tips me hazaron chamakte baby stars mile.",
+                                visual_keywords=["james webb pillars of creation infrared", "newborn protostars nebula", "orion nebula stars"],
+                                visual_type="ai_image",
+                                mood="exciting",
+                                emphasis_words=["James Webb", "baby stars"],
+                                est_duration_sec=8.0,
+                            ),
+                            SceneItem(
+                                id=4,
+                                narration="Shocking twist ye hai ki paas ke ek supernova blast ne shayad in pillars ko pehle hi destroy kar diya hai—par uski light abhi Earth tak aa rahi hai!",
+                                visual_keywords=["crab nebula supernova explosion", "supernova shockwave space", "galaxy starlight cosmos"],
+                                visual_type="stat_card",
+                                mood="tense",
+                                emphasis_words=["destroy", "light"],
+                                est_duration_sec=8.5,
+                            ),
+                            SceneItem(
+                                id=5,
+                                narration="Matlab hum jo dekh rahe hain wo 6500 saal purana past hai. Space ke aise mind-blowing secrets ke liye follow karo!",
+                                visual_keywords=["deep space spiral galaxy", "milky way nebula horizon", "james webb deep field"],
+                                visual_type="video",
+                                mood="exciting",
+                                emphasis_words=["6500 saal", "follow karo"],
+                                est_duration_sec=7.5,
+                            ),
+                        ],
+                        description="Pillars of Creation (Eagle Nebula) ke andar kya chhupa hai? James Webb Telescope ne dikhaya space ka sabse bada secret.\n\n#Shorts #Space #Nebula #PillarsOfCreation #JamesWebb #Galaxy",
+                        tags=["space", "nebula", "pillars of creation", "james webb", "galaxy", "nasa", "shorts", "astronomy"],
+                        thumbnail_text="PILLARS OF CREATION",
+                    )
+
+                if "andromeda" in lower_t or "milky way" in lower_t or "takra" in lower_t:
+                    return ScriptV2(
+                        title="Andromeda Galaxy Jab Milky Way Se Takrayegi To Kya Hoga",
+                        hook="Andromeda Galaxy 4 lakh kilometer per hour ki speed se hamari Milky Way ki taraf aa rahi hai!",
+                        scenes=[
+                            SceneItem(
+                                id=1,
+                                narration="Andromeda Galaxy 4 lakh kilometer per hour ki speed se hamari Milky Way ki taraf aa rahi hai!",
+                                visual_keywords=["andromeda galaxy nasa", "milky way andromeda collision", "spiral galaxy deep space"],
+                                visual_type="video",
+                                mood="tense",
+                                emphasis_words=["Andromeda", "4 lakh"],
+                                est_duration_sec=7.2,
+                            ),
+                            SceneItem(
+                                id=2,
+                                narration="4.5 billion saal baad ye dono giant galaxies takrayengi, aur raat ka aasmaan glowing nebulae aur 1 trillion stars se bhar jayega.",
+                                visual_keywords=["galaxy merger simulation space", "whirlpool galaxy", "carina nebula stars"],
+                                visual_type="image",
+                                mood="mysterious",
+                                emphasis_words=["4.5 billion", "1 trillion stars"],
+                                est_duration_sec=8.2,
+                            ),
+                            SceneItem(
+                                id=3,
+                                narration="Par ajeeb baat ye hai ki stars ke beech itna zyada space hai ki shayad ek bhi star aapas me seedhe nahi takrayega!",
+                                visual_keywords=["deep space starfield galaxy", "sombrero galaxy hubble", "cosmic nebula clouds"],
+                                visual_type="ai_image",
+                                mood="exciting",
+                                emphasis_words=["ek bhi star", "space"],
+                                est_duration_sec=7.8,
+                            ),
+                            SceneItem(
+                                id=4,
+                                narration="Dono galaxies ke center ke supermassive black holes aapas me merge hokar ek mega galaxy banayenge—jise scientists Milkomeda kehte hain.",
+                                visual_keywords=["supermassive black hole merger", "bright galactic core", "quasar relativistic jet"],
+                                visual_type="stat_card",
+                                mood="mysterious",
+                                emphasis_words=["black holes", "Milkomeda"],
+                                est_duration_sec=8.2,
+                            ),
+                            SceneItem(
+                                id=5,
+                                narration="Hamara Solar System shayad nayi galaxy ke outer edge par shift ho jayega. Kaisa dikhega wo aasmaan? Comment me batao!",
+                                visual_keywords=["milky way night sky cosmos", "orion nebula glowing", "deep space stars"],
+                                visual_type="video",
+                                mood="exciting",
+                                emphasis_words=["Milkomeda", "comment"],
+                                est_duration_sec=7.5,
+                            ),
+                        ],
+                        description="Jab Andromeda Galaxy aur Milky Way aapas me takrayengi to kya hoga? Janiye Milkomeda galaxy ka sach.\n\n#Shorts #Space #Galaxy #Andromeda #MilkyWay #Nebula #Universe",
+                        tags=["andromeda", "milky way", "galaxy", "space", "nebula", "black hole", "shorts", "astronomy"],
+                        thumbnail_text="2 GALAXIES COLLISION",
+                    )
+
+                if "carina" in lower_t or "webb" in lower_t:
+                    return ScriptV2(
+                        title="Carina Nebula Ki James Webb Photo Ne Scientists Ko Kyun Hila Diya",
+                        hook="James Webb Telescope ki is ek photo ne poore astronomy world ko shock kar diya—ye hain Carina Nebula ke Cosmic Cliffs!",
+                        scenes=[
+                            SceneItem(
+                                id=1,
+                                narration="James Webb Telescope ki is ek photo ne poore astronomy world ko shock kar diya—ye hain Carina Nebula ke Cosmic Cliffs!",
+                                visual_keywords=["carina nebula james webb", "cosmic cliffs carina nebula", "deep space nebula"],
+                                visual_type="image",
+                                mood="tense",
+                                emphasis_words=["James Webb", "Cosmic Cliffs"],
+                                est_duration_sec=7.5,
+                            ),
+                            SceneItem(
+                                id=2,
+                                narration="Ye glowing orange pahad 7 light-years oonche hain—yani ek kone se doosre kone tak light ko jaane me 7 saal lagte hain.",
+                                visual_keywords=["carina nebula hubble", "giant nebula gas wall", "cosmic dust stars"],
+                                visual_type="stat_card",
+                                mood="mysterious",
+                                emphasis_words=["7 light-years", "glowing"],
+                                est_duration_sec=8.0,
+                            ),
+                            SceneItem(
+                                id=3,
+                                narration="Hubble telescope sirf bahar ki dhool dekh paata tha, par James Webb ki infrared vision ne is dust ke andar chhupe naye stars dikha diye.",
+                                visual_keywords=["james webb telescope space", "infrared nebula protostars", "orion nebula glowing"],
+                                visual_type="video",
+                                mood="exciting",
+                                emphasis_words=["infrared vision", "naye stars"],
+                                est_duration_sec=8.2,
+                            ),
+                            SceneItem(
+                                id=4,
+                                narration="Is ek photo ke background me saikdon door ki galaxies bhi dikh rahi hain jo karodon light-years door chamak rahi hain.",
+                                visual_keywords=["james webb deep field galaxies", "spiral galaxy cosmos", "whirlpool galaxy"],
+                                visual_type="ai_image",
+                                mood="mysterious",
+                                emphasis_words=["galaxies", "karodon"],
+                                est_duration_sec=7.8,
+                            ),
+                            SceneItem(
+                                id=5,
+                                narration="Ye wahi cosmic nursery hai jahan hamare Sun jaise hazaron stars janm le rahe hain. Daily space wonders ke liye follow karo!",
+                                visual_keywords=["pillars of creation nebula", "crab nebula supernova", "deep space cosmos"],
+                                visual_type="video",
+                                mood="exciting",
+                                emphasis_words=["Sun", "follow karo"],
+                                est_duration_sec=7.5,
+                            ),
+                        ],
+                        description="Carina Nebula ki James Webb Space Telescope photo ke peeche ka science aur hidden galaxies.\n\n#Shorts #Space #CarinaNebula #JamesWebb #Nebula #Galaxy",
+                        tags=["carina nebula", "james webb", "nebula", "galaxy", "space", "nasa", "shorts", "cosmos"],
+                        thumbnail_text="COSMIC CLIFFS JWST",
+                    )
+
+                if "crab" in lower_t or "supernova" in lower_t:
+                    return ScriptV2(
+                        title="Crab Nebula: 1000 Saal Purane Supernova Ka Zinda Saboot",
+                        hook="Saal 1054 me duniya bhar ke logon ne din ke ujaale me ek naya chamakta tara dekha tha—aur aaj wo Crab Nebula ban chuka hai!",
+                        scenes=[
+                            SceneItem(
+                                id=1,
+                                narration="Saal 1054 me duniya bhar ke logon ne din ke ujaale me ek naya chamakta tara dekha tha—aur aaj wo Crab Nebula ban chuka hai!",
+                                visual_keywords=["crab nebula hubble", "crab nebula chandra", "supernova remnant space"],
+                                visual_type="image",
+                                mood="tense",
+                                emphasis_words=["1054", "Crab Nebula"],
+                                est_duration_sec=7.8,
+                            ),
+                            SceneItem(
+                                id=2,
+                                narration="Wo tara nahi tha, balki ek massive star ka supernova explosion tha jo 23 din tak din me bhi dikhai deta raha.",
+                                visual_keywords=["supernova explosion space", "glowing cosmic shockwave", "deep space star burst"],
+                                visual_type="video",
+                                mood="mysterious",
+                                emphasis_words=["supernova", "23 din"],
+                                est_duration_sec=7.6,
+                            ),
+                            SceneItem(
+                                id=3,
+                                narration="Is nebula ke bilkul beech me ek Neutron Star hai jo sirf 20 kilometer chauda hai, par har second 30 baar ghoomta hai!",
+                                visual_keywords=["crab pulsar neutron star", "pulsar magnetic field space", "chandra x-ray nebula"],
+                                visual_type="stat_card",
+                                mood="tense",
+                                emphasis_words=["Neutron Star", "30 baar"],
+                                est_duration_sec=8.0,
+                            ),
+                            SceneItem(
+                                id=4,
+                                narration="Is blast ne gold, iron aur oxygen jaise elements space me bikhare—jinse baad me planets aur hamari body ke atoms bane.",
+                                visual_keywords=["cosmic nebula dust elements", "ring nebula hubble", "spiral galaxy starlight"],
+                                visual_type="ai_image",
+                                mood="exciting",
+                                emphasis_words=["gold", "atoms"],
+                                est_duration_sec=8.0,
+                            ),
+                            SceneItem(
+                                id=5,
+                                narration="Aaj bhi Crab Nebula har second 1500 kilometer ki speed se fail raha hai. Space facts ke liye subscribe karo!",
+                                visual_keywords=["carina nebula deep space", "milky way nebula stars", "andromeda galaxy"],
+                                visual_type="video",
+                                mood="exciting",
+                                emphasis_words=["1500 kilometer", "subscribe"],
+                                est_duration_sec=7.2,
+                            ),
+                        ],
+                        description="1054 AD ke supernova explosion se bana Crab Nebula aur uske andar ghoomta Pulsar.\n\n#Shorts #Space #CrabNebula #Supernova #Nebula #Galaxy #Astronomy",
+                        tags=["crab nebula", "supernova", "pulsar", "nebula", "galaxy", "space", "shorts", "nasa"],
+                        thumbnail_text="1000 SAAL PURANA BLAST",
+                    )
+
+                if "black hole" in lower_t or "event horizon" in lower_t or "rogue" in lower_t:
+                    return ScriptV2(
+                        title="Black Hole Ke Event Horizon Ke Andar Kya Hota Hai",
+                        hook="Agar aap ek Black Hole ke Event Horizon ke andar gir jao, to bahar khade logon ke liye aap hamesha ke liye freeze ho jaoge!",
+                        scenes=[
+                            SceneItem(
+                                id=1,
+                                narration="Agar aap ek Black Hole ke Event Horizon ke andar gir jao, to bahar khade logon ke liye aap hamesha ke liye freeze ho jaoge!",
+                                visual_keywords=["black hole event horizon space", "black hole accretion disk", "gravitational lensing galaxy"],
+                                visual_type="ai_image",
+                                mood="tense",
+                                emphasis_words=["Event Horizon", "freeze"],
+                                est_duration_sec=7.6,
+                            ),
+                            SceneItem(
+                                id=2,
+                                narration="Black Hole ki gravity itni extreme hoti hai ki light bhi bahar nahi nikal sakti, aur time bilkul slow ho jata hai.",
+                                visual_keywords=["einstein gravitational lensing", "deep space black hole", "spacetime curvature 3d"],
+                                visual_type="video",
+                                mood="mysterious",
+                                emphasis_words=["light", "time slow"],
+                                est_duration_sec=7.8,
+                            ),
+                            SceneItem(
+                                id=3,
+                                narration="Hamari Milky Way galaxy ke center me bhi Sagittarius A* naam ka supermassive black hole hai jo 40 lakh Suns ke barabar bhari hai.",
+                                visual_keywords=["milky way galactic center", "sagittarius a star black hole", "andromeda galaxy core"],
+                                visual_type="stat_card",
+                                mood="mysterious",
+                                emphasis_words=["Sagittarius A*", "40 lakh"],
+                                est_duration_sec=8.2,
+                            ),
+                            SceneItem(
+                                id=4,
+                                narration="Andar jaate waqt tidal gravity aapki body ko ek lambe atomic thread me kheench degi—jise scientists Spaghettification kehte hain.",
+                                visual_keywords=["cosmic plasma jet black hole", "nebula cosmic vortex", "deep space stars"],
+                                visual_type="image",
+                                mood="tense",
+                                emphasis_words=["Spaghettification", "gravity"],
+                                est_duration_sec=8.0,
+                            ),
+                            SceneItem(
+                                id=5,
+                                narration="Par singularity par physics ke saare rules toot jaate hain. Aap kya maante ho—wahan time rukta hai ya naya universe shuru hota hai?",
+                                visual_keywords=["carina nebula deep space", "whirlpool galaxy cosmos", "black hole glowing ring"],
+                                visual_type="video",
+                                mood="exciting",
+                                emphasis_words=["singularity", "universe"],
+                                est_duration_sec=7.6,
+                            ),
+                        ],
+                        description="Black Hole ke Event Horizon ke andar time aur gravity kaise kaam karti hai? Janiye Sagittarius A* aur Spaghettification.\n\n#Shorts #Space #BlackHole #Galaxy #Nebula #Universe #Physics",
+                        tags=["black hole", "event horizon", "galaxy", "nebula", "space", "nasa", "shorts", "universe"],
+                        thumbnail_text="BLACK HOLE KA SACH",
+                    )
+
             if any(w in lower_t for w in ["water", "paani", "hydration"]) and not any(w in lower_t for w in ["coffee", "caffeine", "jeera"]):
                 return ScriptV2(
                     title="Subah Uthte Hi Paani Peene Ke 3 Fayde",
@@ -1391,7 +1812,7 @@ Return ONLY a valid JSON object matching this exact schema:
             return None
 
         # ── 0b. Hindi Language Curated Scripts (Devanagari) ─────────────
-        if lang == "hi" or any("\u0900" <= c <= "\u097f" for c in topic):
+        if (lang == "hi" or any("\u0900" <= c <= "\u097f" for c in topic)) and niche in ("fitness", "health", "diet"):
             if any(w in lower_t for w in ["sugar", "चीनी", "मीठा"]):
                 return ScriptV2(
                     title="14 दिन तक चीनी बंद करने से क्या होता है",

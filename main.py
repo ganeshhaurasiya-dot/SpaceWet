@@ -64,7 +64,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--niche",
         type=str,
-        default="fitness",
+        default="space",
         choices=["fitness", "health", "diet", "finance", "tech", "space", "mindset", "crime"],
         help="Channel niche for topic angle and visual styling.",
     )
@@ -319,6 +319,7 @@ def run_single_pipeline(
                 description=script.description,
                 tags=script.tags,
                 thumbnail_path=cover_thumb,
+                niche=niche,
             )
             if video_id:
                 print(f"  > ✓ Video live on YouTube: https://youtu.be/{video_id}")

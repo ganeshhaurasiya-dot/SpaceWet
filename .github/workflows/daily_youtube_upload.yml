@@ -18,7 +18,7 @@ name: Daily YouTube Shorts Automation
       niche:
         description: 'Content niche'
         required: true
-        default: 'fitness'
+        default: 'space'
         type: choice
         options:
           - fitness
@@ -106,8 +106,10 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          NICHE="${{ github.event.inputs.niche || 'fitness' }}"
+          NICHE="${{ github.event.inputs.niche || 'space' }}"
           LANG="${{ github.event.inputs.language || 'hinglish' }}"
           VOICE="${{ github.event.inputs.voice || 'swara' }}"
           SPEED="${{ github.event.inputs.speed || '+18%' }}"

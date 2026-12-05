@@ -4,10 +4,10 @@
 
 channel:
   name: "Deep Horizon"
-  niche: "fitness"               # fitness | health | diet | finance | tech | space | mindset | crime
+  niche: "space"                 # fitness | health | diet | finance | tech | space | mindset | crime
   language: "hinglish"           # hinglish | hi | en
   format: "shorts"               # shorts (1080x1920) | long (1920x1080)
-  tone: "energetic"              # energetic | calm | mysterious | educational
+  tone: "mysterious"             # energetic | calm | mysterious | educational
 
 video:
   resolution: [1080, 1920]       # [1080, 1920] for shorts, [1920, 1080] for long
@@ -48,6 +48,13 @@ llm:
   groq_model: "llama-3.1-70b-versatile"
   openrouter_model: "meta-llama/llama-3-8b-instruct:free"
   ollama_model: "llama3"
+
+image_gen:
+  provider_order: ["gemini", "pollinations_pro", "huggingface", "pollinations"]
+  gemini_model: "gemini-2.5-flash-image"
+  pollinations_model: "flux.1.1-pro"
+  huggingface_model: "black-forest-labs/FLUX.1-dev"
+  fallback_pollinations_model: "sana"
 
 upload:
   enabled: false

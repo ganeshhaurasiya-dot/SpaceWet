@@ -27,10 +27,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 @dataclass
 class ChannelConfig:
     name: str = "Deep Horizon"
-    niche: str = "fitness"
+    niche: str = "space"
     language: str = "hinglish"  # hinglish | hi | en
     format: str = "shorts"
-    tone: str = "energetic"
+    tone: str = "mysterious"
 
 
 @dataclass
@@ -80,6 +80,15 @@ class LLMConfig:
 
 
 @dataclass
+class ImageGenConfig:
+    provider_order: List[str] = field(default_factory=lambda: ["gemini", "pollinations_pro", "huggingface", "pollinations"])
+    gemini_model: str = "gemini-2.5-flash-image"
+    pollinations_model: str = "flux.1.1-pro"
+    huggingface_model: str = "black-forest-labs/FLUX.1-dev"
+    fallback_pollinations_model: str = "sana"
+
+
+@dataclass
 class UploadConfig:
     enabled: bool = False
     privacy: str = "private"
@@ -99,6 +108,7 @@ class AppConfig:
     audio: AudioConfig = field(default_factory=AudioConfig)
     captions: CaptionsConfig = field(default_factory=CaptionsConfig)
     llm: LLMConfig = field(default_factory=LLMConfig)
+    image_gen: ImageGenConfig = field(default_factory=ImageGenConfig)
     upload: UploadConfig = field(default_factory=UploadConfig)
     paths: PathsConfig = field(default_factory=PathsConfig)
 
@@ -109,6 +119,7 @@ class AppConfig:
     groq_api_key: Optional[str] = None
     openrouter_api_key: Optional[str] = None
     hf_token: Optional[str] = None
+    pollinations_api_key: Optional[str] = None
     ollama_host: str = "http://localhost:11434"
 
     @property
@@ -184,6 +195,16 @@ class AppConfig:
                         ollama_model=l.get("ollama_model", cfg.llm.ollama_model),
                     )
 
+                if "image_gen" in raw:
+                    ig = raw["image_gen"]
+                    cfg.image_gen = ImageGenConfig(
+                        provider_order=ig.get("provider_order", cfg.image_gen.provider_order),
+                        gemini_model=ig.get("gemini_model", cfg.image_gen.gemini_model),
+                        pollinations_model=ig.get("pollinations_model", cfg.image_gen.pollinations_model),
+                        huggingface_model=ig.get("huggingface_model", cfg.image_gen.huggingface_model),
+                        fallback_pollinations_model=ig.get("fallback_pollinations_model", cfg.image_gen.fallback_pollinations_model),
+                    )
+
                 if "upload" in raw:
                     u = raw["upload"]
                     cfg.upload = UploadConfig(
@@ -208,6 +229,7 @@ class AppConfig:
         cfg.groq_api_key = os.getenv("GROQ_API_KEY") or None
         cfg.openrouter_api_key = os.getenv("OPENROUTER_API_KEY") or None
         cfg.hf_token = os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACE_API_KEY") or None
+        cfg.pollinations_api_key = os.getenv("POLLINATIONS_API_KEY") or None
         cfg.ollama_host = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 
         # Ensure directory structures

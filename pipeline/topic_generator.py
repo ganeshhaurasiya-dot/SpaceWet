@@ -201,6 +201,12 @@ class TopicGenerator:
                 "healthy weight gain & clean bulking, lean muscle gain & hypertrophy, disease prevention "
                 "(diabetes, heart health, fatty liver, high BP, immunity, gut & metabolic health), fat loss, and longevity."
             )
+        elif niche == "space":
+            niche_scope = (
+                "\n6. Focus heavily on visually breathtaking cosmic objects: nebulae (Pillars of Creation, Carina Nebula, "
+                "Orion Nebula, Crab Nebula), galaxies (Andromeda, Milky Way, Sombrero, Whirlpool), black holes, "
+                "neutron stars, supernovae, quasars, exoplanets, and James Webb Space Telescope discoveries."
+            )
 
         prompt = f"""You are an elite YouTube strategist. Generate 10 specific, viral topic candidates for a faceless YouTube Shorts channel in the '{niche}' niche.
 
@@ -286,16 +292,18 @@ Return ONLY a valid JSON array of 10 objects matching:
                 {"topic": "The Chip Inside Your Smartphone That Watches While Powered Off", "formula": "secret", "cur": 10, "nov": 8, "vis": 9, "fit": 10, "angle": "Ultra-low power coprocessor telemetry"},
             ],
             "space": [
+                {"topic": "What Actually Lies Inside The Pillars Of Creation Nebula", "formula": "secret", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Eagle Nebula stellar nursery gas pillars"},
+                {"topic": "What Happens When Andromeda Galaxy Collides With Milky Way", "formula": "what_happens_if", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Galactic merger and supermassive core dance"},
+                {"topic": "Why James Webb's Carina Nebula Photo Shocked Astronomers", "formula": "question", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Infrared dust penetration revealing hidden newborn stars"},
+                {"topic": "Crab Nebula: The 1000 Year Old Supernova Still Expanding Today", "formula": "contradiction", "cur": 9, "nov": 9, "vis": 10, "fit": 10, "angle": "Pulsar wind nebula spinning 30 times per second"},
                 {"topic": "Why Venus Spins Completely Backwards Compared To Every Planet", "formula": "question", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "Planetary retrograde tidal friction"},
                 {"topic": "3 Horrifying Sounds Recorded Inside Jupiter's Atmosphere", "formula": "number_list", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Juno plasma wave acoustic conversion"},
                 {"topic": "The Star That Is Older Than The Universe Itself", "formula": "contradiction", "cur": 10, "nov": 10, "vis": 9, "fit": 9, "angle": "Methuselah star HD 140283 subgiant age"},
-                {"topic": "The Classified Radio Signal From Proxima Centauri That Repeated", "formula": "secret", "cur": 10, "nov": 9, "vis": 9, "fit": 10, "angle": "BLC1 narrowband frequency shift"},
                 {"topic": "What Happens If Earth Crosses Paths With A Wandering Black Hole", "formula": "what_happens_if", "cur": 10, "nov": 8, "vis": 10, "fit": 10, "angle": "Spaghettification and orbital ejection"},
-                {"topic": "Why Astronaut Helmets Are Coated In Real Pure Gold", "formula": "question", "cur": 9, "nov": 8, "vis": 10, "fit": 9, "angle": "Infrared thermal reflection physics"},
-                {"topic": "4 Dead Spacecraft Currently Drifting Beyond The Solar System", "formula": "number_list", "cur": 9, "nov": 8, "vis": 9, "fit": 9, "angle": "Voyager and Pioneer interstellar vectors"},
+                {"topic": "3 Galaxies Larger Than Anything Scientists Thought Possible", "formula": "number_list", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Alcyoneus radio galaxy and IC 1101 scale"},
                 {"topic": "The Secret Underground Ocean Inside Saturn's Tiny Moon", "formula": "secret", "cur": 9, "nov": 9, "vis": 10, "fit": 10, "angle": "Enceladus hydrothermal cryovolcanism"},
                 {"topic": "What Happens In The Exact First Microsecond Of A Supernova", "formula": "what_happens_if", "cur": 9, "nov": 8, "vis": 10, "fit": 9, "angle": "Core collapse neutrino shockwave"},
-                {"topic": "The Coldest Place In The Universe Built Inside A Lab In Italy", "formula": "contradiction", "cur": 9, "nov": 9, "vis": 9, "fit": 9, "angle": "CUORE cryogenic copper chamber"},
+                {"topic": "The Boomerang Nebula: The Coldest Natural Place In The Universe", "formula": "secret", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "1 Kelvin adiabatic stellar wind expansion"},
             ],
             "mindset": [
                 {"topic": "Why Waking Up At 5 AM Rewires Your Prefrontal Cortex", "formula": "question", "cur": 9, "nov": 8, "vis": 9, "fit": 10, "angle": "Cortisol awakening response circadian phase"},
@@ -437,13 +445,32 @@ Return ONLY a valid JSON array of 10 objects matching:
             {"topic": "Immune System Ko Rock-Solid Banane Ka Morning Kadha Aur Habit", "formula": "secret", "cur": 9, "nov": 8, "vis": 9, "fit": 10, "angle": "Ginger, tulsi, turmeric, and Vitamin C antioxidant defense"},
         ]
 
+        HINGLISH_SPACE_ANGLES = [
+            {"topic": "Pillars Of Creation Nebula Ke Andar Kya Chhupa Hai", "formula": "secret", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Eagle Nebula stellar nursery gas pillars and JWST infrared view"},
+            {"topic": "Andromeda Galaxy Jab Milky Way Se Takrayegi To Kya Hoga", "formula": "what_happens_if", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "4.5 billion year galactic collision and gravitational dance"},
+            {"topic": "Carina Nebula Ki James Webb Photo Ne Scientists Ko Kyun Hila Diya", "formula": "question", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Cosmic Cliffs hidden protostars revealed by NIRCam"},
+            {"topic": "Crab Nebula: 1000 Saal Purane Supernova Explosion Ka Zinda Saboot", "formula": "contradiction", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Spinning pulsar core powering a glowing supernova remnant"},
+            {"topic": "Black Hole Ke Event Horizon Ke Andar Jaane Par Time Kyun Ruk Jata Hai", "formula": "question", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Gravitational time dilation and spaghettification"},
+            {"topic": "Space Ki Sabse Badi Galaxy Jo Hamari Milky Way Se 100 Guna Badi Hai", "formula": "secret", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "IC 1101 and Alcyoneus giant elliptical radio galaxy"},
+            {"topic": "Orion Nebula: Space Ki Wo Factory Jahan Har Roz Naye Tare Bante Hain", "formula": "secret", "cur": 9, "nov": 9, "vis": 10, "fit": 10, "angle": "Trapezium cluster and protoplanetary disks visible from Earth"},
+            {"topic": "Neutron Star Ka Ek Chammach Matter Mount Everest Se Zyada Bhari Kyun Hai", "formula": "question", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Degenerate neutron density after core-collapse supernova"},
+            {"topic": "Boomerang Nebula: Universe Ki Sabse Thandi Jagah Jahan Temp -272 Degree Hai", "formula": "contradiction", "cur": 10, "nov": 10, "vis": 10, "fit": 10, "angle": "Adiabatic stellar outflow colder than cosmic microwave background"},
+            {"topic": "3 Aise Nebulae Jinhe James Webb Telescope Ne Sabse Khubsurat Dikhaya", "formula": "number_list", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Southern Ring, Carina, and Tarantula Nebula comparisons"},
+            {"topic": "Rogue Black Holes Jo Hamari Milky Way Galaxy Me Chupke Se Ghoom Rahe Hain", "formula": "what_happens_if", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Isolated stellar-mass black holes detected via microlensing"},
+            {"topic": "Sombrero Galaxy Aur Whirlpool Galaxy Ke Beech Ka Sabse Bada Mystery", "formula": "secret", "cur": 9, "nov": 9, "vis": 10, "fit": 10, "angle": "Dust lane ring structure and spiral density waves"},
+            {"topic": "Quasar: Universe Ka Sabse Chamakdar Object Jo Ek Puri Galaxy Se Tez Chamakta Hai", "formula": "contradiction", "cur": 10, "nov": 9, "vis": 10, "fit": 10, "angle": "Active galactic nucleus relativistic jets"},
+            {"topic": "Saturn Ke Rings 100 Million Saal Baad Hamesha Ke Liye Gayab Kyun Ho Jayenge", "formula": "question", "cur": 9, "nov": 9, "vis": 10, "fit": 10, "angle": "Ring rain magnetic ice depletion"},
+        ]
+
         lang = getattr(self.config.channel, "language", "en")
         if lang == "hinglish" and niche in ["fitness", "health", "diet"]:
             niche_list = HINGLISH_FITNESS_ANGLES
+        elif lang == "hinglish" and niche == "space":
+            niche_list = HINGLISH_SPACE_ANGLES
         elif niche == "diet":
             niche_list = SEED_ANGLES["fitness"] + SEED_ANGLES["health"]
         else:
-            niche_list = SEED_ANGLES.get(niche, SEED_ANGLES["finance"])
+            niche_list = SEED_ANGLES.get(niche, SEED_ANGLES["space"])
         candidates = []
         for item in niche_list:
             total = item["cur"] + item["nov"] + item["vis"] + item["fit"]
