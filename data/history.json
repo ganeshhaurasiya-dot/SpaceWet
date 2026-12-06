@@ -692,6 +692,13 @@
       "score": 39,
       "formula": "contradiction",
       "used_at": "2026-12-06T15:34:31.264630"
+    },
+    {
+      "topic": "Neutron Star Ka Ek Chammach Matter Mount Everest Se Zyada Bhari Kyun Hai",
+      "niche": "space",
+      "score": 39,
+      "formula": "question",
+      "used_at": "2026-12-06T17:38:30.257739"
     }
   ],
   "used_clip_ids": [
@@ -796,7 +803,18 @@
     "JPL-20260630-WHATSUf-0001-Whats_Up_July_2026",
     "PIA18905",
     "GSFC_20191120_M13480_NSL11",
-    "PIA16008"
+    "PIA16008",
+    "GSFC_20181010_FERMI_m13058_Pulsar4K",
+    "PIA04225",
+    "GSFC_20130405_SEXTANT_m10857_B_Roll",
+    "jsc2025e042500",
+    "GSFC_20130405_SEXTANT_m10857_ISS_Animation",
+    "GSFC_20190319_Fermi_m13156_Pulsar",
+    "JPL-20250409-NUSTARf-0001-Hunting_Hidden_Black_Holes_2160cc",
+    "southern_ring_nebula",
+    "JPL-20220630-WHATSUf-0001-Whats_Up_July_2022",
+    "GSFC_20190110_AT2018COW_m12855_4k",
+    "GSFC_20171208_Archive_e000671"
   ],
   "used_music": [],
   "used_voices": []
