@@ -657,6 +657,13 @@
       "score": 40,
       "formula": "contradiction",
       "used_at": "2026-12-05T17:41:03.931414"
+    },
+    {
+      "topic": "Crab Nebula: 1000 Saal Purane Supernova Explosion Ka Zinda Saboot",
+      "niche": "space",
+      "score": 39,
+      "formula": "contradiction",
+      "used_at": "2026-12-06T03:51:20.499867"
     }
   ],
   "used_clip_ids": [
@@ -705,7 +712,18 @@
     "sonify_galactic_all",
     "PIA04215",
     "20250429_NASA_Citizen_Sci_Twitch_Stream",
-    "GSFC_20171208_Archive_e001518"
+    "GSFC_20171208_Archive_e001518",
+    "GSFC_20171208_Archive_e000053",
+    "GSFC_20100126_Nova_m10547_SuperNova",
+    "GSFC_20171208_Archive_e000054",
+    "GSFC_20190107_TESS_m12853_1stPlanet4k",
+    "PIA06909",
+    "PIA14417",
+    "ksc_052004_chandra",
+    "PIA07343",
+    "GSFC_20100722_Hubble_m10619_Exoplanets",
+    "GSFC_20171208_Archive_e002152",
+    "JPL-20210701-WHATSUf-0001-Whats-Up-July-2021"
   ],
   "used_music": [],
   "used_voices": []
