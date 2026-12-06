@@ -664,6 +664,13 @@
       "score": 39,
       "formula": "contradiction",
       "used_at": "2026-12-06T03:51:20.499867"
+    },
+    {
+      "topic": "Black Hole Ke Event Horizon Ke Andar Jaane Par Time Kyun Ruk Jata Hai",
+      "niche": "space",
+      "score": 39,
+      "formula": "question",
+      "used_at": "2026-12-06T08:43:59.315262"
     }
   ],
   "used_clip_ids": [
@@ -723,7 +730,18 @@
     "PIA07343",
     "GSFC_20100722_Hubble_m10619_Exoplanets",
     "GSFC_20171208_Archive_e002152",
-    "JPL-20210701-WHATSUf-0001-Whats-Up-July-2021"
+    "JPL-20210701-WHATSUf-0001-Whats-Up-July-2021",
+    "Explore our Home Planet and the Universe With NASA Podcasts",
+    "behemoth-black-hole-found-in-an-unlikely-place_26209716511_o",
+    "What is a Black Hole",
+    "PIA25163",
+    "JPL-20250529-WHATSUf-0001-Whats_Up_June_2025cc",
+    "PIA04216",
+    "GSFC_20200302_M13568_OIRISRExBH",
+    "GSFC_20171208_Archive_e001465",
+    "GSFC_20080305_Greenbelt_m10187_Galaxies",
+    "GSFC_20171208_Archive_e002076",
+    "PIA12067"
   ],
   "used_music": [],
   "used_voices": []
