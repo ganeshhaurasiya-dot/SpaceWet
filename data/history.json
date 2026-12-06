@@ -685,6 +685,13 @@
       "score": 39,
       "formula": "secret",
       "used_at": "2026-12-06T12:52:27.705251"
+    },
+    {
+      "topic": "Quasar: Universe Ka Sabse Chamakdar Object Jo Ek Puri Galaxy Se Tez Chamakta Hai",
+      "niche": "space",
+      "score": 39,
+      "formula": "contradiction",
+      "used_at": "2026-12-06T15:34:31.264630"
     }
   ],
   "used_clip_ids": [
@@ -777,7 +784,19 @@
     "PIA07906",
     "JPL-20230629-WHATSUf-0001-Whats_Up_July_2023",
     "PIA08656",
-    "PIA16684"
+    "PIA16684",
+    "Social_Media_Video_Master_A",
+    "PIA04220",
+    "Coverage of the launch of the James Webb Space Telescope on an Ariane 5 rocket from the Guiana Space Center in Kourou, French Guiana",
+    "GSFC_20171208_Archive_e002105",
+    "First Fulll Color Images and Data from the James Webb Space Telescope",
+    "ksc_121704_pulsar",
+    "301_BlackHoles",
+    "PIA23867",
+    "JPL-20260630-WHATSUf-0001-Whats_Up_July_2026",
+    "PIA18905",
+    "GSFC_20191120_M13480_NSL11",
+    "PIA16008"
   ],
   "used_music": [],
   "used_voices": []
