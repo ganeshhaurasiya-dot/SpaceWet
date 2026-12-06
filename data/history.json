@@ -671,6 +671,13 @@
       "score": 39,
       "formula": "question",
       "used_at": "2026-12-06T08:43:59.315262"
+    },
+    {
+      "topic": "3 Aise Nebulae Jinhe James Webb Telescope Ne Sabse Khubsurat Dikhaya",
+      "niche": "space",
+      "score": 39,
+      "formula": "number_list",
+      "used_at": "2026-12-06T10:49:58.611631"
     }
   ],
   "used_clip_ids": [
@@ -741,7 +748,17 @@
     "GSFC_20171208_Archive_e001465",
     "GSFC_20080305_Greenbelt_m10187_Galaxies",
     "GSFC_20171208_Archive_e002076",
-    "PIA12067"
+    "PIA12067",
+    "7995526",
+    "News Conference on the Engineering of the James Webb Space Telescope",
+    "PIA17257",
+    "GSFC_20220315_Webb_Alignment_Briefing",
+    "James_Webb_Space_Telescope__An_Overview_1080",
+    "GSFC_20171208_Archive_e001925",
+    "Media Briefings James Webb Space Telescopes First Full Color Images and Data",
+    "PIA24577",
+    "ksc_062304_chandra",
+    "PIA04200"
   ],
   "used_music": [],
   "used_voices": []
