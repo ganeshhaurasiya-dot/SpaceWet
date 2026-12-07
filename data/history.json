@@ -720,6 +720,13 @@
       "score": 38,
       "formula": "question",
       "used_at": "2026-12-07T11:08:42.123928"
+    },
+    {
+      "topic": "Sombrero Galaxy Aur Whirlpool Galaxy Ke Beech Ka Sabse Bada Mystery",
+      "niche": "space",
+      "score": 38,
+      "formula": "secret",
+      "used_at": "2026-12-07T13:07:17.998772"
     }
   ],
   "used_clip_ids": [
@@ -866,7 +873,15 @@
     "PIA14443",
     "GSFC_20160721_Hubble_m12323_Spot_Long",
     "hubble-sees-the-wings-of-a-butterfly-the-twin-jet-nebula_20283986193_o",
-    "PIA04226"
+    "PIA04226",
+    "hubble-sees-a-galactic-sunflower_21136469209_o",
+    "GSFC_20171208_Archive_e000839",
+    "ARC-1983-AC83-0565-3",
+    "GSFC_20171208_Archive_e000615",
+    "PIA15252",
+    "NHQ_2019_0913_An Exoplanet Discovery from Hubble on This Week @NASA \u2013 September 13, 2019",
+    "PIA04633",
+    "PIA15656"
   ],
   "used_music": [],
   "used_voices": []
