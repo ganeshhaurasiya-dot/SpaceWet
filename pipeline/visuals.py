@@ -698,15 +698,16 @@ class VisualsEngine:
                         continue
                     assets = col_res.json()
                     chosen_url = (
-                        next((u for u in assets if "~medium.mp4" in u), None)
-                        or next((u for u in assets if "~mobile.mp4" in u), None)
+                        next((u for u in assets if "~mobile.mp4" in u), None)
+                        or next((u for u in assets if "~medium.mp4" in u), None)
+                        or next((u for u in assets if "~preview.mp4" in u), None)
                         or next((u for u in assets if "~large.mp4" in u), None)
-                        or next((u for u in assets if u.lower().endswith(".mp4") and "~preview" not in u), None)
+                        or next((u for u in assets if u.lower().endswith(".mp4")), None)
                     )
                     if not chosen_url:
                         continue
                     chosen_url = chosen_url.replace("http://", "https://").replace(" ", "%20")
-                    if self._download(chosen_url, cache_file) and cache_file.stat().st_size > 50000:
+                    if self._download(chosen_url, cache_file, max_bytes=35 * 1024 * 1024) and cache_file.stat().st_size > 50000:
                         shutil.copyfile(cache_file, dest)
                         self.used_clip_ids_in_run.add(nasa_id)
                         self.topic_gen.record_used_clip(nasa_id)
@@ -902,14 +903,25 @@ class VisualsEngine:
                 continue
         return ImageFont.load_default()
 
-    def _download(self, url: str, dest: Path) -> bool:
+    def _download(self, url: str, dest: Path, max_bytes: Optional[int] = None) -> bool:
         try:
             with requests.get(url, stream=True, timeout=15) as r:
                 r.raise_for_status()
+                if max_bytes:
+                    cl = r.headers.get("Content-Length")
+                    if cl and cl.isdigit() and int(cl) > max_bytes:
+                        return False
+                written = 0
                 with open(dest, "wb") as f:
                     for chunk in r.iter_content(chunk_size=1024 * 1024):
                         if chunk:
+                            written += len(chunk)
+                            if max_bytes and written > max_bytes:
+                                f.close()
+                                dest.unlink(missing_ok=True)
+                                return False
                             f.write(chunk)
             return True
         except Exception:
+            dest.unlink(missing_ok=True)
             return False

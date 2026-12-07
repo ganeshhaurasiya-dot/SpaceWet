@@ -83,12 +83,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 1
 
       - name: Set up Python 3.10
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-          cache: 'pip'
 
       - name: Install System Dependencies (FFmpeg & Fonts)
         run: |
@@ -128,7 +128,7 @@ jobs:
           else
             echo "=========================================================="
             echo "⚠ WARNING: YOUTUBE_TOKEN_JSON secret is NOT set in GitHub!"
-            echo "Video will be generated and saved as workflow artifact, but NOT uploaded."
+            echo "Video will be generated locally in runner, but NOT uploaded."
             echo "To enable automatic upload, add secret 'YOUTUBE_TOKEN_JSON' in:"
             echo "GitHub Repo -> Settings -> Secrets and variables -> Actions"
             echo "=========================================================="
@@ -148,10 +148,6 @@ jobs:
           commit_message: "chore: update topic history after automated daily upload [skip ci]"
           file_pattern: "data/history.json"
 
-      - name: Upload Generated Video Artifact
+      - name: Clean Generated Files (Do Not Save Video on GitHub)
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: daily-youtube-video
-          path: output/**/*.mp4
-          retention-days: 7
+        run: rm -rf output/ data/cache/
