@@ -699,6 +699,13 @@
       "score": 39,
       "formula": "question",
       "used_at": "2026-12-06T17:38:30.257739"
+    },
+    {
+      "topic": "Orion Nebula: Space Ki Wo Factory Jahan Har Roz Naye Tare Bante Hain",
+      "niche": "space",
+      "score": 38,
+      "formula": "secret",
+      "used_at": "2026-12-07T03:59:57.909265"
     }
   ],
   "used_clip_ids": [
@@ -814,7 +821,17 @@
     "southern_ring_nebula",
     "JPL-20220630-WHATSUf-0001-Whats_Up_July_2022",
     "GSFC_20190110_AT2018COW_m12855_4k",
-    "GSFC_20171208_Archive_e000671"
+    "GSFC_20171208_Archive_e000671",
+    "12987-Worth_the_Wait",
+    "PIA13959",
+    "PIA17255",
+    "PIA14406",
+    "IXPE Polarization",
+    "GSFC_20190725_TESS_m13238_First_Year",
+    "PIA23868",
+    "GSFC_20160721_HST_m12323_Spot_Short",
+    "GSFC_20171208_Archive_e000106",
+    "PIA07902"
   ],
   "used_music": [],
   "used_voices": []
