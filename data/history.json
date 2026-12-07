@@ -706,6 +706,13 @@
       "score": 38,
       "formula": "secret",
       "used_at": "2026-12-07T03:59:57.909265"
+    },
+    {
+      "topic": "Rogue Black Holes Jo Hamari Milky Way Galaxy Me Chupke Se Ghoom Rahe Hain",
+      "niche": "space",
+      "score": 39,
+      "formula": "what_happens_if",
+      "used_at": "2026-12-07T09:23:47.628636"
     }
   ],
   "used_clip_ids": [
@@ -831,7 +838,18 @@
     "PIA23868",
     "GSFC_20160721_HST_m12323_Spot_Short",
     "GSFC_20171208_Archive_e000106",
-    "PIA07902"
+    "PIA07902",
+    "GSFC_20171208_Archive_e000833",
+    "PIA23128",
+    "PIA23005",
+    "PIA10200",
+    "GSFC_20160721_Hubble_m12323_Spot_Hubble_Final",
+    "PIA15427",
+    "PIA04623",
+    "PIA04635",
+    "PIA14040",
+    "PIA08653",
+    "PIA24571"
   ],
   "used_music": [],
   "used_voices": []
