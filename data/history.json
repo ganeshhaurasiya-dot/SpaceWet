@@ -748,6 +748,13 @@
       "score": 39,
       "formula": "question",
       "used_at": "2026-12-08T08:57:00.200384"
+    },
+    {
+      "topic": "Pillars Of Creation Nebula Ke Andar Kya Chhupa Hai",
+      "niche": "space",
+      "score": 39,
+      "formula": "secret",
+      "used_at": "2026-12-08T15:50:47.665083"
     }
   ],
   "used_clip_ids": [
@@ -932,7 +939,18 @@
     "PIA18164",
     "9905980",
     "PIA22085",
-    "PIA20865"
+    "PIA20865",
+    "PIA11196",
+    "GSFC_20171208_Archive_e000357",
+    "PIA01262",
+    "PIA01465",
+    "GSFC_20171208_Archive_e000359",
+    "GSFC_20171208_Archive_e000349",
+    "GSFC_20181129_FERMI_m13104_Starlight",
+    "GSFC_20171208_Archive_e000273",
+    "PIA10749",
+    "PIA03653",
+    "PIA18915"
   ],
   "used_music": [],
   "used_voices": []
