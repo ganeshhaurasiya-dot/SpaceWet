@@ -776,6 +776,13 @@
       "score": 39,
       "formula": "question",
       "used_at": "2026-12-10T09:57:17.972418"
+    },
+    {
+      "topic": "Orion Nebula: Space Ki Wo Factory Jahan Har Roz Naye Tare Bante Hain",
+      "niche": "space",
+      "score": 38,
+      "formula": "secret",
+      "used_at": "2026-12-10T16:50:20.026604"
     }
   ],
   "used_clip_ids": [
@@ -998,7 +1005,12 @@
     "GSFC_20171208_Archive_e000149",
     "GSFC_20171208_Archive_e000386",
     "GSFC_20190610_SET_m12589_Helio",
-    "PIA25440"
+    "PIA25440",
+    "GSFC_20171208_Archive_e000356",
+    "GSFC_20171208_Archive_e000350",
+    "GSFC_20171208_Archive_e000358",
+    "PIA07899",
+    "PIA01464"
   ],
   "used_music": [],
   "used_voices": []
