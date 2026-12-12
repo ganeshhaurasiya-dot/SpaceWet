@@ -797,6 +797,13 @@
       "score": 39,
       "formula": "question",
       "used_at": "2026-12-11T16:20:58.426504"
+    },
+    {
+      "topic": "Saturn Ke Rings 100 Million Saal Baad Hamesha Ke Liye Gayab Kyun Ho Jayenge",
+      "niche": "space",
+      "score": 38,
+      "formula": "question",
+      "used_at": "2026-12-12T09:15:35.467208"
     }
   ],
   "used_clip_ids": [
@@ -1038,7 +1045,12 @@
     "ARC-1983-AC83-0768-2",
     "7890338",
     "15081- Roman Mission Trailer - Long",
-    "PIA21474"
+    "PIA21474",
+    "GSFC_20170728_Titan_m12467_Discovery_4k",
+    "PIA08206",
+    "GSFC_20170912_Cassini_m12709_CIRS_Long",
+    "PIA06606",
+    "PIA01591"
   ],
   "used_music": [],
   "used_voices": []
