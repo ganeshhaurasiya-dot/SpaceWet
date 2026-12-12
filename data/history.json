@@ -804,6 +804,13 @@
       "score": 38,
       "formula": "question",
       "used_at": "2026-12-12T09:15:35.467208"
+    },
+    {
+      "topic": "Andromeda Galaxy Jab Milky Way Se Takrayegi To Kya Hoga",
+      "niche": "space",
+      "score": 39,
+      "formula": "what_happens_if",
+      "used_at": "2026-12-12T15:48:55.737821"
     }
   ],
   "used_clip_ids": [
@@ -1050,7 +1057,17 @@
     "PIA08206",
     "GSFC_20170912_Cassini_m12709_CIRS_Long",
     "PIA06606",
-    "PIA01591"
+    "PIA01591",
+    "GSFC_20171208_Archive_e000052",
+    "hubbles-blue-bubble_24908262259_o",
+    "NHQ202207120021",
+    "PIA01261",
+    "PIA01289",
+    "PIA12348",
+    "hubble-peers-through-the-elliptical-haze_23409704522_o",
+    "KSC-2012-3523",
+    "PIA21073",
+    "PIA23121"
   ],
   "used_music": [],
   "used_voices": []
