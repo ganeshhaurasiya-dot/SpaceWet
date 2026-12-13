@@ -825,6 +825,13 @@
       "score": 39,
       "formula": "question",
       "used_at": "2026-12-13T14:24:36.783609"
+    },
+    {
+      "topic": "Quasar: Universe Ka Sabse Chamakdar Object Jo Ek Puri Galaxy Se Tez Chamakta Hai",
+      "niche": "space",
+      "score": 39,
+      "formula": "contradiction",
+      "used_at": "2026-12-13T14:42:56.775419"
     }
   ],
   "used_clip_ids": [
@@ -1106,7 +1113,12 @@
     "PIA07142",
     "PIA17567",
     "PIA23687",
-    "PIA13168"
+    "PIA13168",
+    "GSFC_20171208_Archive_e000150",
+    "GSFC_20171208_Archive_e002190",
+    "GSFC_20171208_Archive_e001783",
+    "PIA11213",
+    "PIA09604"
   ],
   "used_music": [],
   "used_voices": []
