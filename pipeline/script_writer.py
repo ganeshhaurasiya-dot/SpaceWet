@@ -477,10 +477,11 @@ Return ONLY a valid JSON object matching this exact schema:
                     ),
                 ]
             elif niche == "space":
+                topic_subject = clean_topic.split(":")[0].strip() if ":" in clean_topic else clean_topic
                 scenes = [
                     SceneItem(
                         id=1,
-                        narration=f"Kya aap jaante ho ki {clean_topic} ne poori astrophysics ki samajh ko hila kar rakh diya hai!",
+                        narration=f"Kya aap jaante ho ki {topic_subject} ne poori astrophysics ki samajh ko hila kar rakh diya hai!",
                         visual_keywords=[f"{subject_term} nebula deep space", "carina nebula james webb", "spiral galaxy cosmos"],
                         visual_type="video",
                         mood="tense",

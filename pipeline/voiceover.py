@@ -141,7 +141,12 @@ class VoiceoverEngine:
         return results
 
     @staticmethod
-    def clean_speech_for_tts(text: str, lang: str = "hinglish") -> str:
+    def clean_speech_for_tts(
+        text: str,
+        lang: str = "hinglish",
+        prev_word: str = "",
+        next_word: str = "",
+    ) -> str:
         """
         Cleans and phonetically normalizes text for smooth, stutter-free Edge-TTS delivery:
         - Strips markdown asterisks, hashes, brackets, quotes.
@@ -172,12 +177,17 @@ class VoiceoverEngine:
         )
         s = emoji_pattern.sub(" ", s)
 
-        # 2. Strip Markdown & structural characters
+        # 2. Astronomy & abbreviation expansions before punctuation stripping
+        s = re.sub(r"\b([A-Za-z])\*(?=\b|\s|$|[.,!?])", r"\1 star", s)
+        s = re.sub(r"(?<!\w)-(\d+(?:\.\d+)?)", r"minus \1", s)
+        s = re.sub(r"\btemp\b", "temperature", s, flags=re.IGNORECASE)
+
+        # 3. Strip Markdown & structural characters
         s = re.sub(r"[*_#~`\\\[\]()]", " ", s)
         s = s.replace('"', " ").replace("'", " ")
         s = s.replace("—", ", ").replace("--", ", ").replace("...", ", ")
 
-        # 3. Phonetic expansion of math and logic symbols
+        # 4. Phonetic expansion of math and logic symbols
         is_hindi = lang in ["hinglish", "hi"]
         s = re.sub(r"(\d+)\s*%", r"\1 percent", s)
         s = s.replace("%", " percent ")
@@ -185,7 +195,7 @@ class VoiceoverEngine:
         s = s.replace("+", " plus ")
         s = re.sub(r"\bvs\.?\b", "versus", s, flags=re.IGNORECASE)
 
-        # 4. Units & decimal numbers expansion for natural speech rhythm
+        # 5. Units & decimal numbers expansion for natural speech rhythm
         if is_hindi:
             s = re.sub(r"(\d+)\s*(?:kg|kgs)\b", r"\1 kilo", s, flags=re.IGNORECASE)
             s = re.sub(r"(\d+)\s*(?:gm|gms|g)\b", r"\1 gram", s, flags=re.IGNORECASE)
@@ -203,20 +213,20 @@ class VoiceoverEngine:
             s = re.sub(r"(\d+)\s*(?:hr|hrs)\b", r"\1 hours", s, flags=re.IGNORECASE)
             s = re.sub(r"\b1\.5\b", "one point five", s)
 
-        # 5. Clean hyphenated words
+        # 6. Clean hyphenated words
         s = re.sub(r"(\w+)-(\w+)", r"\1 \2", s)
 
-        # 6. Normalize punctuation
+        # 7. Normalize punctuation
         s = re.sub(r"!+", "!", s)
         s = re.sub(r"\?+", "?", s)
         s = re.sub(r",+", ",", s)
         s = re.sub(r"\s+", " ", s).strip()
 
-        # 7. Convert Roman Hindi words to authentic Devanagari for native Hindi pronunciation
+        # 8. Convert Roman Hindi words to authentic Devanagari for native Hindi pronunciation
         if is_hindi:
             try:
                 from pipeline.phonetics import to_devanagari_phonetic
-                s = to_devanagari_phonetic(s)
+                s = to_devanagari_phonetic(s, prev_word=prev_word, next_word=next_word)
             except Exception as e:
                 print(f"[Phonetics] Warning applying Devanagari phonetic mapping: {e}")
 
@@ -233,16 +243,20 @@ class VoiceoverEngine:
         spoken_parts: List[str] = []
         token_to_display: List[int] = []
 
+        cleaned_disp = []
         for w in raw_words:
-            # Strip structural markdown characters from display caption word
-            w_disp = re.sub(r"[*_#~`\[\]()]", "", w).strip()
+            w_disp = re.sub(r"[#~`\[\]()]", "", w).strip()
+            cleaned_disp.append(w_disp)
+
+        for idx, w_disp in enumerate(cleaned_disp):
             if not w_disp or not re.search(r"[\w\u0900-\u097f]", w_disp):
-                # Standalone separator like '-' or '—' -> keep pause in speech, don't create empty caption word
                 if spoken_parts:
                     spoken_parts[-1] = spoken_parts[-1].rstrip(",.!?") + ","
                 continue
 
-            spoken_piece = self.clean_speech_for_tts(w_disp, lang)
+            prev_w = cleaned_disp[idx - 1] if idx > 0 else ""
+            next_w = cleaned_disp[idx + 1] if idx + 1 < len(cleaned_disp) else ""
+            spoken_piece = self.clean_speech_for_tts(w_disp, lang, prev_word=prev_w, next_word=next_w)
             if not spoken_piece:
                 continue
 

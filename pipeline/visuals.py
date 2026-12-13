@@ -343,13 +343,12 @@ class VisualsEngine:
 
         if niche == "space":
             prompt = (
-                f"{kw}, breathtaking deep space astrophotography, luminous cosmic nebula clouds, "
-                f"distant spiral galaxies, vibrant glowing cosmic dust and starfields, "
-                f"James Webb and Hubble Space Telescope aesthetic, volumetric lighting, "
-                f"{aspect_phrase}, ultra detailed 8k, sharp focus, cinematic cosmos"
+                f"{kw}, crisp borderless deep-space astrophotography, luminous cosmic gas and pinpoint stars, "
+                f"Hubble and James Webb Space Telescope clarity, high contrast, {aspect_phrase}, ultra sharp 8k"
             )
             negative_prompt = (
-                "text, watermark, signature, logo, human, gym, fitness, cartoon, lowres, blurry, distorted, nsfw"
+                "text, watermark, signature, logo, frame, border, diagram, chart, human, gym, fitness, "
+                "cartoon, blurry, out of focus, pixelated, lowres, nsfw"
             )
             return prompt, negative_prompt
 
@@ -397,14 +396,37 @@ class VisualsEngine:
         )
         return prompt, negative_prompt
 
-    def _validate_and_save_image(self, img_data: bytes, cache_file: Path, dest: Path) -> bool:
-        """Validates image bytes with PIL and saves JPEG to cache and destination."""
+    def _validate_and_save_image(
+        self,
+        img_data: bytes,
+        cache_file: Path,
+        dest: Path,
+        min_short_side: int = 0,
+        reject_white_slides: bool = False,
+        upscale_min: Optional[Tuple[int, int]] = None,
+    ) -> bool:
+        """Validates image bytes, resolution, and visual quality before saving JPEG."""
         if not img_data or len(img_data) <= 15000:
             return False
         try:
             with Image.open(io.BytesIO(img_data)) as im:
                 rgb = im.convert("RGB")
-                rgb.save(cache_file, "JPEG", quality=92)
+                if min_short_side and min(rgb.width, rgb.height) < min_short_side:
+                    return False
+                if reject_white_slides:
+                    thumb = rgb.resize((64, 64), Image.Resampling.BILINEAR)
+                    pixels = list(thumb.getdata())
+                    white_px = sum(1 for r, g, b in pixels if r > 235 and g > 235 and b > 235)
+                    if white_px / len(pixels) > 0.45:
+                        return False
+                if upscale_min and (rgb.width < upscale_min[0] or rgb.height < upscale_min[1]):
+                    scale = max(upscale_min[0] / rgb.width, upscale_min[1] / rgb.height)
+                    if scale > 1.05:
+                        new_w = int(round(rgb.width * scale))
+                        new_h = int(round(rgb.height * scale))
+                        rgb = rgb.resize((new_w, new_h), Image.Resampling.LANCZOS)
+                        rgb = rgb.filter(ImageFilter.UnsharpMask(radius=1.1, percent=85, threshold=3))
+                rgb.save(cache_file, "JPEG", quality=93)
             shutil.copyfile(cache_file, dest)
             return True
         except Exception:
@@ -503,10 +525,10 @@ class VisualsEngine:
         encoded_neg = urllib.parse.quote(negative_prompt)
         url = (
             f"https://image.pollinations.ai/prompt/{encoded_prompt}"
-            f"?width={width}&height={height}&nologo=true&model={urllib.parse.quote(model)}&seed={seed}&negative={encoded_neg}"
+            f"?width={width}&height={height}&nologo=true&enhance=true&model={urllib.parse.quote(model)}&seed={seed}&negative={encoded_neg}"
         )
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"})
-        with urllib.request.urlopen(req, timeout=20) as response:
+        with urllib.request.urlopen(req, timeout=22) as response:
             img_data = response.read()
             if len(img_data) > 15000:
                 return img_data, f"pollinations:{model}"
@@ -559,7 +581,7 @@ class VisualsEngine:
                 result = handler()
                 if result:
                     img_data, source_label = result
-                    if self._validate_and_save_image(img_data, cache_file, dest):
+                    if self._validate_and_save_image(img_data, cache_file, dest, upscale_min=(width, height)):
                         self.used_clip_ids_in_run.add(str(cache_file))
                         print(f"  [AI Visual] Generated via {source_label}: {kw} ({len(img_data)} bytes)")
                         return VisualSubClip(scene_id, sub_i, dest, "image", duration, source_label, keywords)
@@ -591,6 +613,47 @@ class VisualsEngine:
                 queries.append(q)
         return queries[:6]
 
+    def _is_valid_space_item(self, data: Dict[str, Any], query: str, is_video: bool = False) -> bool:
+        """Filters out talk-shows, press briefings, cleanrooms, people, and white chart slides from NASA search."""
+        nasa_id = str(data.get("nasa_id", "")).strip()
+        center = str(data.get("center", "")).strip().upper()
+        title = str(data.get("title", "")).lower()
+        desc = str(data.get("description", "")).lower()
+        kws = " ".join(str(k) for k in data.get("keywords", [])).lower()
+        meta_blob = f"{nasa_id.lower()} {title} {desc} {kws}"
+
+        # Exclude non-science press/human/launch centers unless clearly telescope data
+        if any(center.startswith(c) for c in ("HQ", "JSC", "KSC", "ARC", "MSFC", "LARC", "GRC", "DFRC", "AFRC")):
+            return False
+
+        blocked_terms = [
+            "interview", "asknasa", "this week", "what's up", "whats up", "media day",
+            "briefing", "keynote", "symposium", "address", "conference", "town hall",
+            "podcast", "panel", "speaker", "award", "ceremony", "portrait", "headshot",
+            "by touch", "braille", "tactile", "cleanroom", "technician", "engineer",
+            "astronauts return", "crew-", "poster", "infographic", "diagram", "chart",
+            "graph", "spectrum", "contour", "plot", "logo", "badge", "patch", "calendar",
+            "skywatching", "classroom", "lesson", "student", "launch pad", "ksc_", "jsc20",
+        ]
+        if any(term in meta_blob for term in blocked_terms):
+            return False
+
+        # Subject relevance check: ensure image/video actually depicts the astronomical subject queried
+        generic_words = {
+            "space", "deep", "cosmos", "cosmic", "hubble", "james", "webb", "telescope",
+            "simulation", "visualization", "flythrough", "stars", "starfield", "glowing",
+            "dust", "nasa", "esa", "spitzer", "view", "image", "evolution", "bright",
+        }
+        q_tokens = [t for t in re.findall(r"[a-z0-9]+", query.lower()) if len(t) > 2 and t not in generic_words]
+        title_and_kws = f"{title} {kws}"
+        if q_tokens:
+            if not any(t in title_and_kws for t in q_tokens):
+                return False
+        elif is_video:
+            if not any(w in title_and_kws for w in ("nebula", "galaxy", "galaxies", "black hole", "supernova", "pulsar", "cosmos", "stars")):
+                return False
+        return True
+
     def _fetch_nasa_image(
         self,
         scene_id: int,
@@ -606,14 +669,14 @@ class VisualsEngine:
         queries = self._build_space_search_queries(keywords, scene_text, scene_id, sub_i)
         for q in queries:
             try:
-                url = f"https://images-api.nasa.gov/search?q={urllib.parse.quote(q)}&media_type=image&page_size=12"
+                url = f"https://images-api.nasa.gov/search?q={urllib.parse.quote(q)}&media_type=image&page_size=15"
                 res = requests.get(url, timeout=10)
                 if res.status_code != 200:
                     continue
                 items = res.json().get("collection", {}).get("items", [])
                 for item in items:
                     data_list = item.get("data", [])
-                    if not data_list:
+                    if not data_list or not self._is_valid_space_item(data_list[0], q, is_video=False):
                         continue
                     nasa_id = str(data_list[0].get("nasa_id", "")).strip()
                     if not nasa_id or nasa_id in self.used_clip_ids_in_run or nasa_id in self.topic_gen.get_used_clip_ids():
@@ -637,18 +700,26 @@ class VisualsEngine:
                     assets = col_res.json()
                     chosen_url = (
                         next((u for u in assets if "~large.jpg" in u), None)
-                        or next((u for u in assets if "~medium.jpg" in u), None)
+                        or next((u for u in assets if "~orig.jpg" in u), None)
                         or next((u for u in assets if u.lower().endswith(".jpg") and "~thumb" not in u and "~small" not in u), None)
+                        or next((u for u in assets if "~medium.jpg" in u), None)
                     )
                     if not chosen_url:
                         continue
                     chosen_url = chosen_url.replace("http://", "https://").replace(" ", "%20")
                     img_res = requests.get(chosen_url, timeout=15)
-                    if img_res.status_code == 200 and self._validate_and_save_image(img_res.content, cache_file, dest):
-                        self.used_clip_ids_in_run.add(nasa_id)
-                        self.topic_gen.record_used_clip(nasa_id)
-                        print(f"  [NASA Image] Fetched '{data_list[0].get('title', nasa_id)[:55]}' (query: {q})")
-                        return VisualSubClip(scene_id, sub_i, dest, "image", duration, f"nasa_image:{nasa_id}", keywords)
+                    if img_res.status_code == 200 and len(img_res.content) <= 15 * 1024 * 1024:
+                        if self._validate_and_save_image(
+                            img_res.content,
+                            cache_file,
+                            dest,
+                            min_short_side=850,
+                            reject_white_slides=True,
+                        ):
+                            self.used_clip_ids_in_run.add(nasa_id)
+                            self.topic_gen.record_used_clip(nasa_id)
+                            print(f"  [NASA Image] Fetched '{data_list[0].get('title', nasa_id)[:55]}' (query: {q})")
+                            return VisualSubClip(scene_id, sub_i, dest, "image", duration, f"nasa_image:{nasa_id}", keywords)
             except Exception:
                 continue
         return None
@@ -668,14 +739,14 @@ class VisualsEngine:
         queries = self._build_space_search_queries(keywords, scene_text, scene_id, sub_i)
         for q in queries:
             try:
-                url = f"https://images-api.nasa.gov/search?q={urllib.parse.quote(q)}&media_type=video&page_size=8"
+                url = f"https://images-api.nasa.gov/search?q={urllib.parse.quote(q)}&media_type=video&page_size=10"
                 res = requests.get(url, timeout=10)
                 if res.status_code != 200:
                     continue
                 items = res.json().get("collection", {}).get("items", [])
                 for item in items:
                     data_list = item.get("data", [])
-                    if not data_list:
+                    if not data_list or not self._is_valid_space_item(data_list[0], q, is_video=True):
                         continue
                     nasa_id = str(data_list[0].get("nasa_id", "")).strip()
                     if not nasa_id or nasa_id in self.used_clip_ids_in_run or nasa_id in self.topic_gen.get_used_clip_ids():
@@ -698,16 +769,15 @@ class VisualsEngine:
                         continue
                     assets = col_res.json()
                     chosen_url = (
-                        next((u for u in assets if "~mobile.mp4" in u), None)
-                        or next((u for u in assets if "~medium.mp4" in u), None)
-                        or next((u for u in assets if "~preview.mp4" in u), None)
+                        next((u for u in assets if "~medium.mp4" in u), None)
                         or next((u for u in assets if "~large.mp4" in u), None)
-                        or next((u for u in assets if u.lower().endswith(".mp4")), None)
+                        or next((u for u in assets if "~mobile.mp4" in u), None)
+                        or next((u for u in assets if u.lower().endswith(".mp4") and "~preview" not in u), None)
                     )
                     if not chosen_url:
                         continue
                     chosen_url = chosen_url.replace("http://", "https://").replace(" ", "%20")
-                    if self._download(chosen_url, cache_file, max_bytes=35 * 1024 * 1024) and cache_file.stat().st_size > 50000:
+                    if self._download(chosen_url, cache_file, max_bytes=45 * 1024 * 1024) and cache_file.stat().st_size > 50000:
                         shutil.copyfile(cache_file, dest)
                         self.used_clip_ids_in_run.add(nasa_id)
                         self.topic_gen.record_used_clip(nasa_id)

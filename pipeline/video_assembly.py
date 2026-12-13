@@ -19,6 +19,7 @@ import wave
 from pathlib import Path
 from typing import Any, List, Optional, Tuple
 
+from PIL import Image
 from pipeline.config import AppConfig
 from pipeline.voiceover import SceneAudio
 from pipeline.visuals import VisualSubClip
@@ -135,40 +136,68 @@ class VideoAssembler:
 
         if is_still:
             frames_total = max(1, int(round(duration * fps)))
-            # Skill 5: Alternate zoom-in and zoom-out and vary pan angle
-            if index % 2 == 0:
-                # Zoom IN (1.00 -> 1.15)
-                pan_expr = "z='min(zoom+0.0012,1.15)':x='iw/2-(iw/zoom/2)':y='ih*0.52-(ih/zoom/2)+on*0.2'"
-            else:
-                # Zoom OUT (1.15 -> 1.00)
-                pan_expr = "z='max(1.15-0.0012*on,1.0)':x='iw/2-(iw/zoom/2)':y='ih*0.48-(ih/zoom/2)-on*0.2'"
+            img_w, img_h = width, height
+            try:
+                with Image.open(clip.file_path) as im:
+                    img_w, img_h = im.size
+            except Exception:
+                pass
 
-            zoom_filter = f"zoompan={pan_expr}:d={frames_total}:s={width}x{height}:fps={fps}"
+            is_wide_photo = (
+                height > width
+                and clip.visual_type not in ("stat_card", "text_card")
+                and (img_w / max(1, img_h)) >= 1.25
+            )
+
+            if is_wide_photo:
+                # True aspect-preserving horizontal pan across wide nebula/galaxy photos (no squishing or heavy upscale)
+                if index % 2 == 0:
+                    x_expr = f"(iw-{width})*min(1\\,t/{duration:.3f})"
+                else:
+                    x_expr = f"(iw-{width})*(1-min(1\\,t/{duration:.3f}))"
+                vf = (
+                    f"scale=-2:{height}:flags=lanczos,"
+                    f"crop=w={width}:h={height}:x='{x_expr}':y=0,"
+                    f"unsharp=5:5:0.40:5:5:0.0,format=yuv420p"
+                )
+            else:
+                # Gentle Ken Burns zoom (1.00 <-> 1.08) with Lanczos sharpness
+                if index % 2 == 0:
+                    pan_expr = "z='min(zoom+0.0008,1.08)':x='iw/2-(iw/zoom/2)':y='ih*0.51-(ih/zoom/2)+on*0.12'"
+                else:
+                    pan_expr = "z='max(1.08-0.0008*on,1.0)':x='iw/2-(iw/zoom/2)':y='ih*0.49-(ih/zoom/2)-on*0.12'"
+
+                zoom_filter = f"zoompan={pan_expr}:d={frames_total}:s={width}x{height}:fps={fps}"
+                vf = (
+                    f"scale={width*2}:{height*2}:force_original_aspect_ratio=increase:flags=lanczos,"
+                    f"crop={width*2}:{height*2},{zoom_filter},"
+                    f"unsharp=5:5:0.35:5:5:0.0,format=yuv420p"
+                )
 
             cmd = [
                 self.ffmpeg_bin, "-y",
                 "-loop", "1",
                 "-i", str(clip.file_path),
-                "-vf", f"scale={width*2}:{height*2}:force_original_aspect_ratio=increase,crop={width*2}:{height*2},{zoom_filter},format=yuv420p",
+                "-vf", vf,
                 "-t", str(duration),
                 "-r", str(fps),
                 "-c:v", "libx264",
                 "-preset", "fast",
-                "-crf", "23",
+                "-crf", "21",
                 "-pix_fmt", "yuv420p",
                 str(dest_path),
             ]
         else:
-            # Video asset: crop and fit to exact aspect ratio
+            # Video asset: crisp Lanczos scale & center crop to exact aspect ratio
             cmd = [
                 self.ffmpeg_bin, "-y",
                 "-stream_loop", "-1",
                 "-i", str(clip.file_path),
-                "-vf", f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},fps={fps},format=yuv420p",
+                "-vf", f"scale={width}:{height}:force_original_aspect_ratio=increase:flags=lanczos,crop={width}:{height},unsharp=5:5:0.30:5:5:0.0,fps={fps},format=yuv420p",
                 "-t", str(duration),
                 "-c:v", "libx264",
                 "-preset", "fast",
-                "-crf", "23",
+                "-crf", "21",
                 "-an",
                 str(dest_path),
             ]
