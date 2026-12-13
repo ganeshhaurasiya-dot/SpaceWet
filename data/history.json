@@ -818,6 +818,13 @@
       "score": 39,
       "formula": "secret",
       "used_at": "2026-12-13T09:39:48.434726"
+    },
+    {
+      "topic": "Neutron Star Ka Ek Chammach Matter Mount Everest Se Zyada Bhari Kyun Hai",
+      "niche": "space",
+      "score": 39,
+      "formula": "question",
+      "used_at": "2026-12-13T14:24:36.783609"
     }
   ],
   "used_clip_ids": [
@@ -1087,7 +1094,19 @@
     "PIA01320",
     "PIA18048",
     "PIA19341",
-    "PIA19334"
+    "PIA19334",
+    "PIA04922",
+    "PIA14090",
+    "PIA12832",
+    "PIA20061",
+    "PIA12833",
+    "stsci-h-p1708c-m-2000x2000",
+    "PIA06908",
+    "GSFC_20171208_Archive_e000102",
+    "PIA07142",
+    "PIA17567",
+    "PIA23687",
+    "PIA13168"
   ],
   "used_music": [],
   "used_voices": []
