@@ -839,6 +839,13 @@
       "score": 38,
       "formula": "question",
       "used_at": "2026-12-13T15:53:19.103898"
+    },
+    {
+      "topic": "Andromeda Galaxy Jab Milky Way Se Takrayegi To Kya Hoga",
+      "niche": "space",
+      "score": 39,
+      "formula": "what_happens_if",
+      "used_at": "2026-12-14T10:19:23.246088"
     }
   ],
   "used_clip_ids": [
@@ -1131,7 +1138,15 @@
     "PIA10497",
     "PIA04913",
     "GSFC_20171208_Archive_e000144",
-    "PIA08533"
+    "PIA08533",
+    "GSFC_20171208_Archive_e000995",
+    "hubble-finds-a-little-gem_20185002499_o",
+    "GSFC_20171208_Archive_e000657",
+    "hubble-peers-into-the-heart-of-a-galactic-maelstrom_20949846630_o",
+    "GSFC_20171208_Archive_e000623",
+    "PIA19836",
+    "PIA04231",
+    "PIA26718"
   ],
   "used_music": [],
   "used_voices": []
