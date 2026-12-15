@@ -853,6 +853,13 @@
       "score": 39,
       "formula": "secret",
       "used_at": "2026-12-14T16:26:25.284947"
+    },
+    {
+      "topic": "Carina Nebula Ki James Webb Photo Ne Scientists Ko Kyun Hila Diya",
+      "niche": "space",
+      "score": 39,
+      "formula": "question",
+      "used_at": "2026-12-15T09:53:09.676994"
     }
   ],
   "used_clip_ids": [
@@ -1156,7 +1163,11 @@
     "PIA26718",
     "GSFC_20171208_Archive_e000215",
     "PIA24579",
-    "PIA13409"
+    "PIA13409",
+    "PIA15428",
+    "PIA09072",
+    "GSFC_20161102_2016-21507_025",
+    "GSFC_20171208_Archive_e000158"
   ],
   "used_music": [],
   "used_voices": []
