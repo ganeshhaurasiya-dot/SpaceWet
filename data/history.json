@@ -860,6 +860,13 @@
       "score": 39,
       "formula": "question",
       "used_at": "2026-12-15T09:53:09.676994"
+    },
+    {
+      "topic": "Black Hole Ke Event Horizon Ke Andar Jaane Par Time Kyun Ruk Jata Hai",
+      "niche": "space",
+      "score": 39,
+      "formula": "question",
+      "used_at": "2026-12-15T16:24:44.399887"
     }
   ],
   "used_clip_ids": [
@@ -1167,7 +1174,11 @@
     "PIA15428",
     "PIA09072",
     "GSFC_20161102_2016-21507_025",
-    "GSFC_20171208_Archive_e000158"
+    "GSFC_20171208_Archive_e000158",
+    "GSFC_20171208_Archive_e000984",
+    "PIA16697",
+    "PIA20054",
+    "PIA10091"
   ],
   "used_music": [],
   "used_voices": []
