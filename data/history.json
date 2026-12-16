@@ -874,6 +874,13 @@
       "score": 40,
       "formula": "contradiction",
       "used_at": "2026-12-16T08:47:07.731104"
+    },
+    {
+      "topic": "Crab Nebula: 1000 Saal Purane Supernova Explosion Ka Zinda Saboot",
+      "niche": "space",
+      "score": 39,
+      "formula": "contradiction",
+      "used_at": "2026-12-16T15:41:27.445769"
     }
   ],
   "used_clip_ids": [
@@ -1186,7 +1193,14 @@
     "PIA16697",
     "PIA20054",
     "PIA10091",
-    "GSFC_20171208_Archive_e000259"
+    "GSFC_20171208_Archive_e000259",
+    "GSFC_20171208_Archive_e001896",
+    "PIA11435",
+    "GSFC_20171208_Archive_e001097",
+    "GSFC_20171208_Archive_e000049",
+    "GSFC_20171208_Archive_e002155",
+    "GSFC_20171208_Archive_e001743",
+    "GSFC_20171208_Archive_e001956"
   ],
   "used_music": [],
   "used_voices": []
