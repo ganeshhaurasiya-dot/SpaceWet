@@ -958,6 +958,13 @@
       "score": 39,
       "formula": "question",
       "used_at": "2026-12-22T08:47:08.245111"
+    },
+    {
+      "topic": "Andromeda Galaxy Jab Milky Way Se Takrayegi To Kya Hoga",
+      "niche": "space",
+      "score": 39,
+      "formula": "what_happens_if",
+      "used_at": "2026-12-22T15:35:48.058702"
     }
   ],
   "used_clip_ids": [
@@ -1291,7 +1298,8 @@
     "GSFC_20171208_Archive_e001099",
     "GSFC_20171208_Archive_e001098",
     "GSFC_20171208_Archive_e001102",
-    "GSFC_20171208_Archive_e001100"
+    "GSFC_20171208_Archive_e001100",
+    "hubble-reveals-stellar-fireworks-in-skyrocket-galaxy_27946907106_o"
   ],
   "used_music": [],
   "used_voices": []
