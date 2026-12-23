@@ -972,6 +972,13 @@
       "score": 38,
       "formula": "question",
       "used_at": "2026-12-23T08:47:20.151942"
+    },
+    {
+      "topic": "Pillars Of Creation Nebula Ke Andar Kya Chhupa Hai",
+      "niche": "space",
+      "score": 39,
+      "formula": "secret",
+      "used_at": "2026-12-23T15:35:39.544553"
     }
   ],
   "used_clip_ids": [
@@ -1306,7 +1313,9 @@
     "GSFC_20171208_Archive_e001098",
     "GSFC_20171208_Archive_e001102",
     "GSFC_20171208_Archive_e001100",
-    "hubble-reveals-stellar-fireworks-in-skyrocket-galaxy_27946907106_o"
+    "hubble-reveals-stellar-fireworks-in-skyrocket-galaxy_27946907106_o",
+    "PIA20357",
+    "PIA13995"
   ],
   "used_music": [],
   "used_voices": []
