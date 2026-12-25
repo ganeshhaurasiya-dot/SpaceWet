@@ -993,6 +993,13 @@
       "score": 39,
       "formula": "question",
       "used_at": "2026-12-24T15:35:20.775497"
+    },
+    {
+      "topic": "Crab Nebula: 1000 Saal Purane Supernova Explosion Ka Zinda Saboot",
+      "niche": "space",
+      "score": 39,
+      "formula": "contradiction",
+      "used_at": "2026-12-25T08:45:56.279768"
     }
   ],
   "used_clip_ids": [
@@ -1330,7 +1337,10 @@
     "hubble-reveals-stellar-fireworks-in-skyrocket-galaxy_27946907106_o",
     "PIA20357",
     "PIA13995",
-    "GSFC_20171208_Archive_e002153"
+    "GSFC_20171208_Archive_e002153",
+    "GSFC_20171208_Archive_e001101",
+    "GSFC_20171208_Archive_e000039",
+    "PIA06853"
   ],
   "used_music": [],
   "used_voices": []
